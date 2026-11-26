@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Technology — Peristal Acoustic Sensing &amp; DSP Architecture</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-white text-slate-900 font-sans antialiased">
+  <div class="bg-[#0b162c] text-slate-200 text-xs px-4 py-2 text-center border-b border-slate-800">
+    <span class="px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 font-semibold mr-2">CONCEPT PROTOTYPE</span>
+    200-1000 Hz proposed simulation band (not a proven clinical band). All simulation plots are generated in-browser.
+  </div>
+
+  <nav class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-[#0b162c] flex items-center justify-center text-teal-400 font-black text-lg">P</span>
+        <span class="font-bold text-xl tracking-tight text-[#0b162c]">Peristal</span>
+      </a>
+      <div class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+        <a href="index.html" class="hover:text-[#0b162c]">Home</a>
+        <a href="technology.html" class="text-teal-700 font-semibold">Technology</a>
+        <a href="product.html" class="hover:text-[#0b162c]">Product</a>
+        <a href="validation.html" class="hover:text-[#0b162c]">Validation</a>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <a href="demo.html" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-[#0b162c] bg-slate-100 hover:bg-slate-200">Guided Demo</a>
+        <a href="simulator.html" class="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700">Launch Simulator</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-16">
+    <header class="max-w-3xl space-y-4">
+      <div class="text-xs font-bold uppercase tracking-widest text-teal-700">System Architecture &amp; Signal Processing</div>
+      <h1 class="text-4xl font-black text-[#0b162c]">How Peristal Isolates Simulated Acoustic Motility</h1>
+      <p class="text-slate-600 leading-relaxed">
+        Peristal combines passive piezoelectric contact sensing with deterministic digital signal processing (DSP) to separate subtle intestinal acoustic bursts from cardiac, respiratory, and ward noise.
+      </p>
+    </header>
+
+    <!-- LIVE FILTER RESPONSE & SPECTRUM -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center bg-slate-50 p-6 rounded-3xl border border-slate-200">
+      <div class="space-y-3">
+        <h2 class="text-2xl font-bold text-[#0b162c]">Proposed 200–1000 Hz Bandpass Filtering</h2>
+        <p class="text-sm text-slate-600 leading-relaxed">
+          Our simulation uses a 4th-order Butterworth-style bandpass cascade (2nd-order 200 Hz high-pass + 2nd-order 1000 Hz low-pass biquads, RBJ cookbook coefficients) at an 8000 Hz sampling rate.
+        </p>
+        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 p-3 rounded-xl">
+          <strong>Engineering Note:</strong> The 200–1000 Hz band is a proposed simulation band (not a proven clinical band) chosen to attenuate &lt;180 Hz cardiac/breathing vibrations while passing mid-frequency acoustic transients.
+        </p>
+      </div>
+      <div class="bg-[#090d16] p-4 rounded-2xl border border-slate-800">
+        <canvas id="tech-freq-canvas" class="w-full h-52 block"></canvas>
+      </div>
+    </section>
+
+    <!-- 4 CORE TECHNICAL PILLARS -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div class="p-6 rounded-2xl border border-slate-200 space-y-2">
+        <h3 class="font-bold text-lg text-[#0b162c]">1. Acoustic Event Detection (No Black-Box ML)</h3>
+        <p class="text-sm text-slate-600">Rectified 25 ms RMS frames (5 ms hop) are smoothed over 50 ms and compared against a 4-second rolling median + 4×MAD adaptive threshold. Events &lt;20 ms or &gt;2 s are rejected, and gaps &lt;80 ms are merged.</p>
+      </div>
+      <div class="p-6 rounded-2xl border border-slate-200 space-y-2">
+        <h3 class="font-bold text-lg text-[#0b162c]">2. Activity Index Calculation</h3>
+        <p class="text-sm text-slate-600">Each listening window produces a synthetic demonstration score (0–100): 50% burst rate (normalized to 8 bpm), 30% mean burst RMS energy, and 20% rhythm regularity (1 − CV of inter-burst intervals).</p>
+      </div>
+      <div class="p-6 rounded-2xl border border-slate-200 space-y-2">
+        <h3 class="font-bold text-lg text-[#0b162c]">3. Low-Power Wireless &amp; 24h Buffering</h3>
+        <p class="text-sm text-slate-600">Transmitting compact summary packets instead of continuous raw 8 kHz audio enables a conceptual 20% duty cycle (2 min listen / 8 min sleep) with 24-hour local flash buffering during BLE dropouts.</p>
+      </div>
+      <div class="p-6 rounded-2xl border border-slate-200 space-y-2">
+        <h3 class="font-bold text-lg text-[#0b162c]">4. Known Device Limitations</h3>
+        <p class="text-sm text-slate-600">In-band hospital pump harmonics (e.g. 240/480/960 Hz) or sharp mechanical impacts can still trigger false events. Poor hydrogel contact (&lt;40%) invalidates acoustic sensing and suspends low-activity alerts.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-[#0b162c] text-slate-400 text-xs py-8 border-t border-slate-800 text-center">
+    Concept by Team Shreenidhi. Code written with AI assistance (Google Antigravity / Gemini).
+  </footer>
+
+  <script src="js/dsp.js"></script>
+  <script src="js/validation-lab.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      if (window.Peristal.ValidationLab) {
+        window.Peristal.ValidationLab.renderFrequencyResponse(document.getElementById("tech-freq-canvas"));
+      }
+    });
+  </script>
+</body>
+</html>

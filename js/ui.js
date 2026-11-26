@@ -37,10 +37,23 @@ window.Peristal = window.Peristal || {};
       }
     }
 
-    // Trigger canvas redraw when entering Monitor or Trends or Pod
+    // Trigger canvas redraw or lazy 3D init when entering tabs
     if (window.Peristal.App) {
       if (tabId === "monitor") window.Peristal.App.refreshWaveforms();
       if (tabId === "trends") window.Peristal.App.refreshTrends();
+    }
+    if (tabId === "patient" && window.Peristal.Patient3D && !window.Peristal.Patient3D.isInitialized()) {
+      var pEl = document.getElementById("patient-3d-container");
+      if (pEl) window.Peristal.Patient3D.init(pEl);
+    }
+    if (tabId === "validation" && window.Peristal.onValidationTabOpen) {
+      window.Peristal.onValidationTabOpen();
+    }
+    if (tabId === "simulator" && window.Peristal.onSimulatorTabOpen) {
+      window.Peristal.onSimulatorTabOpen();
+    }
+    if (tabId === "report" && window.Peristal.onReportTabOpen) {
+      window.Peristal.onReportTabOpen();
     }
   }
 

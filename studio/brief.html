@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peristal Innovation Brief Workspace (Internal)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      #brief-print-preview { display: block !important; color: #0f172a !important; }
+    }
+  </style>
+</head>
+<body class="bg-[#080c15] text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- INTERNAL HEADER -->
+  <header class="no-print bg-[#0e172a] border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <a href="../index.html" class="w-8 h-8 rounded-lg bg-teal-500/20 border border-teal-400 flex items-center justify-center font-bold text-teal-400">P</a>
+      <div>
+        <div class="text-sm font-bold text-white flex items-center gap-2">
+          <span>Innovation Brief Workspace</span>
+          <span class="px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-700 text-[10px]">INTERNAL DRAFT TOOL</span>
+        </div>
+        <div class="text-[11px] text-slate-400">Conrad Challenge 3,000-Word Draft • BOM Calculator • Competitor &amp; Reference Manager</div>
+      </div>
+    </div>
+    <nav class="flex flex-wrap gap-2 text-xs">
+      <a href="assets.html" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">Asset Studio</a>
+      <a href="video.html" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">Video Studio</a>
+      <a href="brief.html" class="px-3 py-1.5 rounded bg-teal-600 text-slate-950 font-bold">Innovation Brief</a>
+      <a href="submission.html" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">Submission Center</a>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 space-y-6">
+
+    <!-- WORD COUNT & EXPORT BAR -->
+    <section class="no-print bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-4 text-xs">
+        <div>
+          <span class="text-slate-400">Total Words:</span>
+          <span id="brief-total-words" class="text-xl font-bold font-mono text-teal-400 ml-1">0</span>
+          <span class="text-slate-500 font-mono">/ 3000 max</span>
+        </div>
+        <span id="brief-save-status" class="text-emerald-400 font-mono">✓ Saved locally</span>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <button id="btn-brief-preview" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700">👁 Toggle Preview</button>
+        <button id="btn-export-md" class="px-3 py-1.5 rounded bg-teal-600 hover:bg-teal-500 text-slate-950 font-bold">⬇ Export Markdown (.md)</button>
+        <button id="btn-export-html" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-teal-300 border border-slate-700">⬇ Export HTML</button>
+        <button onclick="window.print()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-white border border-slate-700">🖨 Print / PDF</button>
+      </div>
+    </section>
+
+    <!-- 5.1 & 5.2: BRIEF SECTIONS EDITOR -->
+    <section id="brief-editor-grid" class="no-print grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1.5" id="brief-sec-list"></div>
+      <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="ed-sec-title" class="text-base font-bold text-white">1. Elevator Pitch</h2>
+            <p class="text-[11px] text-amber-300">Draft requires student verification, technical review, and approval before submission.</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-mono">
+            <span id="ed-sec-words" class="text-teal-300 font-bold">0</span>
+            <span>/</span>
+            <input id="ed-sec-limit" type="number" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-right" value="150">
+            <span class="text-slate-400">words</span>
+          </div>
+        </div>
+        <textarea id="ed-sec-body" rows="12" class="w-full p-3 rounded-lg bg-slate-950 border border-slate-700 text-sm text-slate-200 font-sans leading-relaxed"></textarea>
+        <div class="flex flex-wrap justify-between items-center text-xs">
+          <label class="flex items-center gap-2 text-emerald-300 cursor-pointer">
+            <input type="checkbox" id="ed-sec-approved" class="accent-emerald-500">
+            <span>Student Team Reviewed &amp; Approved This Section</span>
+          </label>
+          <span id="ed-sec-warning" class="text-rose-400 font-semibold hidden">⚠ Exceeds configured word limit!</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRINTABLE PREVIEW -->
+    <section id="brief-print-preview" class="hidden bg-white text-slate-900 p-8 rounded-xl space-y-6"></section>
+
+    <!-- 5.3: BUSINESS MODEL & BOM CALCULATOR -->
+    <section class="no-print bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
+      <div class="flex flex-wrap justify-between items-center border-b border-slate-800 pb-2">
+        <div>
+          <h2 class="text-sm font-bold text-white">Business Model &amp; BOM Financial Calculator (Editable Estimates)</h2>
+          <p class="text-[11px] text-amber-300">All costs, prices, and projections are editable planning estimates—not verified gross profit or audited financials.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 space-y-2">
+          <div class="font-bold text-teal-400">Component BOM (Unit Cost USD)</div>
+          <div id="bom-inputs" class="space-y-1.5"></div>
+          <div class="pt-2 border-t border-slate-800 flex justify-between font-mono font-bold">
+            <span>Est. Component Total:</span><span id="bom-total" class="text-teal-300">$0.00</span>
+          </div>
+        </div>
+        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 space-y-2">
+          <div class="font-bold text-teal-400">Pricing &amp; Adoption Assumptions</div>
+          <label class="flex justify-between items-center"><span>Est. Selling Price ($)</span><input id="fin-price" type="number" value="45" class="fin-in w-20 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-right font-mono"></label>
+          <label class="flex justify-between items-center"><span>Target Hospitals (Yr 1)</span><input id="fin-hosp" type="number" value="15" class="fin-in w-20 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-right font-mono"></label>
+          <label class="flex justify-between items-center"><span>Units / Hospital / Yr</span><input id="fin-uph" type="number" value="400" class="fin-in w-20 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-right font-mono"></label>
+          <label class="flex justify-between items-center"><span>Dev &amp; R&amp;D Expenses ($)</span><input id="fin-dev" type="number" value="120000" class="fin-in w-24 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-right font-mono"></label>
+          <label class="flex justify-between items-center"><span>Seed Funding Ask ($)</span><input id="fin-fund" type="number" value="150000" class="fin-in w-24 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-right font-mono"></label>
+        </div>
+        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 space-y-2 font-mono">
+          <div class="font-bold text-teal-400 font-sans">Calculated Estimates</div>
+          <div class="flex justify-between"><span>Contribution Over Component Cost:</span><span id="fin-contrib" class="text-white font-bold">$0.00</span></div>
+          <div class="flex justify-between"><span>Est. Annual Units:</span><span id="fin-units" class="text-white">0</span></div>
+          <div class="flex justify-between"><span>Est. Annual Revenue:</span><span id="fin-rev" class="text-teal-300 font-bold">$0</span></div>
+          <div class="flex justify-between"><span>Est. Break-Even Units:</span><span id="fin-be" class="text-amber-300 font-bold">0</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5.4: COMPETITOR ANALYSIS TABLE -->
+    <section class="no-print bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <div>
+          <h2 class="text-sm font-bold text-white">Competitor Analysis Table (Editable &amp; Source-Verified)</h2>
+          <p class="text-[11px] text-slate-400">Do not claim Peristal is the world's first bowel monitor. Record verified URLs and dates.</p>
+        </div>
+        <button id="btn-add-comp" class="px-3 py-1 rounded bg-teal-600 text-slate-950 text-xs font-bold">+ Add Row</button>
+      </div>
+      <div id="comp-table-box" class="overflow-x-auto"></div>
+    </section>
+
+    <!-- 5.5: SCIENTIFIC REFERENCES MANAGER -->
+    <section class="no-print bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <div>
+          <h2 class="text-sm font-bold text-white">Scientific Reference Manager</h2>
+          <p class="text-[11px] text-amber-300">Verify every claim against original peer-reviewed sources before final submission. Never fabricate citations.</p>
+        </div>
+        <button id="btn-add-ref" class="px-3 py-1 rounded bg-teal-600 text-slate-950 text-xs font-bold">+ Add Reference</button>
+      </div>
+      <div id="ref-table-box" class="overflow-x-auto"></div>
+    </section>
+
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      var DEFAULT_SECTIONS = [
+        { id: "pitch", title: "1. Elevator Pitch", limit: 150, approved: false, text: "[Student Draft] Peristal is a wearable abdominal acoustic monitoring pod concept designed to support continuous postoperative bowel motility surveillance. Current hospital practice relies on brief bedside stethoscope checks that miss longitudinal trends. Peristal pairs a low-profile 40x9 mm passive piezo sensor with 200-1000 Hz digital filtering and BLE summary telemetry." },
+        { id: "team", title: "2. Team", limit: 150, approved: false, text: "[Student Team Placeholder] Enter verified student names, school, roles, and individual contributions here." },
+        { id: "opportunity", title: "3. Opportunity", limit: 300, approved: false, text: "[Student Draft] Postoperative gastrointestinal recovery assessment relies on intermittent auscultation and subjective patient milestones. [Insert verified clinical citation and hospital statistics here]." },
+        { id: "metrics", title: "4. Key Metrics", limit: 750, approved: false, text: "[Student Draft] Proposed form factor: 40 mm diameter x 9 mm height. Sampling rate: 8000 Hz, 12-bit quantization. Proposed simulation band: 200-1000 Hz 4th-order Butterworth bandpass. Duty cycle: 20% (2 min listen / 8 min sleep). Reference cell: 225 mAh." },
+        { id: "validation", title: "5. Validation and Progress", limit: 450, approved: false, text: "[Student Draft] Completed an interactive digital prototype and verified 14 automated software tests on synthetic acoustic signals (100% recall on clean preset, >30 dB out-of-band rejection, hysteresis alert stability). Physical bench testing and IRB clinical feasibility studies remain future milestones." },
+        { id: "market", title: "6. Market", limit: 300, approved: false, text: "[Student Draft] Target market: inpatient surgical wards performing abdominal and pelvic procedures. [Insert verified surgical volume citations]." },
+        { id: "competition", title: "7. Competition", limit: 300, approved: false, text: "[Student Draft] Standard care is manual stethoscopes; research and commercial acoustic GI sensors exist. Peristal differentiates through a low-profile duty-cycled pod concept and contact-verified discrete trend reporting." },
+        { id: "gtm", title: "8. Go-to-Market", limit: 150, approved: false, text: "[Student Draft] Phase 1: Benchtop phantom validation. Phase 2: Academic surgical center feasibility pilot. Phase 3: Hospital supply chain partnerships." },
+        { id: "business", title: "9. Business Model", limit: 300, approved: false, text: "[Student Draft] Editable planning estimates: B2B hospital procurement of wearable pods and replacement hydrogel adhesive rings, paired with ward monitoring software." },
+        { id: "fundraising", title: "10. Fundraising", limit: 150, approved: false, text: "[Student Draft] Seeking seed R&D funding for physical PCB fabrication, acoustic phantom bench testing, and regulatory pre-submission consultation." }
+      ];
+
+      var sections = DEFAULT_SECTIONS;
+      try { var s = localStorage.getItem("peristal_brief_sections"); if (s) sections = JSON.parse(s); } catch (e) {}
+      var curSec = 0;
+
+      function countWords(str) {
+        var trimmed = (str || "").trim();
+        return trimmed ? trimmed.split(/\s+/).length : 0;
+      }
+
+      function saveBrief() {
+        localStorage.setItem("peristal_brief_sections", JSON.stringify(sections));
+        var st = document.getElementById("brief-save-status");
+        st.textContent = "✓ Saved " + new Date().toLocaleTimeString();
+      }
+
+      function renderBriefNav() {
+        var total = 0;
+        var html = sections.map(function(sec, idx) {
+          var w = countWords(sec.text);
+          total += w;
+          var over = w > sec.limit;
+          return '<button class="w-full p-2 rounded border text-left text-xs flex justify-between items-center ' +
+            (idx === curSec ? 'bg-teal-900/60 border-teal-500 text-white font-bold' : 'bg-slate-950 border-slate-800 text-slate-300') +
+            '" data-i="' + idx + '">' +
+            '<span class="truncate">' + (sec.approved ? '✓ ' : '') + sec.title + '</span>' +
+            '<span class="font-mono text-[10px] ' + (over ? 'text-rose-400 font-bold' : 'text-slate-400') + '">' + w + '/' + sec.limit + '</span></button>';
+        }).join("");
+        document.getElementById("brief-sec-list").innerHTML = html;
+        var twEl = document.getElementById("brief-total-words");
+        twEl.textContent = total;
+        twEl.className = "text-xl font-bold font-mono ml-1 " + (total > 3000 ? "text-rose-400" : "text-teal-400");
+
+        document.getElementById("brief-sec-list").querySelectorAll("button").forEach(function(b) {
+          b.addEventListener("click", function() { selectSection(parseInt(this.dataset.i, 10)); });
+        });
+      }
+
+      function selectSection(idx) {
+        curSec = idx;
+        var sec = sections[curSec];
+        document.getElementById("ed-sec-title").textContent = sec.title;
+        document.getElementById("ed-sec-limit").value = sec.limit;
+        document.getElementById("ed-sec-body").value = sec.text;
+        document.getElementById("ed-sec-approved").checked = !!sec.approved;
+        updateCurrentCounts();
+        renderBriefNav();
+      }
+
+      function updateCurrentCounts() {
+        var sec = sections[curSec];
+        var w = countWords(sec.text);
+        document.getElementById("ed-sec-words").textContent = w;
+        document.getElementById("ed-sec-warning").classList.toggle("hidden", w <= sec.limit);
+      }
+
+      document.getElementById("ed-sec-body").addEventListener("input", function() {
+        sections[curSec].text = this.value;
+        updateCurrentCounts();
+        renderBriefNav();
+        saveBrief();
+      });
+      document.getElementById("ed-sec-limit").addEventListener("change", function() {
+        sections[curSec].limit = parseInt(this.value, 10) || 150;
+        updateCurrentCounts();
+        renderBriefNav();
+        saveBrief();
+      });
+      document.getElementById("ed-sec-approved").addEventListener("change", function() {
+        sections[curSec].approved = this.checked;
+        renderBriefNav();
+        saveBrief();
+      });
+
+      document.getElementById("btn-brief-preview").addEventListener("click", function() {
+        var prev = document.getElementById("brief-print-preview");
+        var isHidden = prev.classList.contains("hidden");
+        if (isHidden) {
+          prev.innerHTML = '<h1 class="text-2xl font-black border-b-2 border-slate-900 pb-2">Peristal — Conrad Challenge Innovation Brief Draft</h1>' +
+            sections.map(function(s) {
+              return '<div><h2 class="font-bold text-lg text-teal-800">' + s.title + '</h2><p class="text-sm leading-relaxed whitespace-pre-line mt-1">' + s.text + '</p></div>';
+            }).join("");
+        }
+        prev.classList.toggle("hidden");
+      });
+
+      document.getElementById("btn-export-md").addEventListener("click", function() {
+        var md = "# Peristal — Conrad Challenge Innovation Brief Draft\n\n" +
+          sections.map(function(s) { return "## " + s.title + "\n\n" + s.text + "\n"; }).join("\n");
+        var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" })); a.download = "peristal-innovation-brief.md"; a.click();
+      });
+      document.getElementById("btn-export-html").addEventListener("click", function() {
+        var html = "<!DOCTYPE html><html><body style='font-family:sans-serif;max-width:800px;margin:40px auto'><h1>Peristal Innovation Brief</h1>" +
+          sections.map(function(s) { return "<h2>" + s.title + "</h2><p>" + s.text + "</p>"; }).join("") + "</body></html>";
+        var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([html], { type: "text/html" })); a.download = "peristal-innovation-brief.html"; a.click();
+      });
+
+      // BOM & Financial Calculator
+      var bomItems = [
+        { name: "Piezo Ceramic Disc", cost: 0.85 },
+        { name: "BLE MCU + Passives", cost: 3.20 },
+        { name: "225mAh Coin Cell", cost: 0.65 },
+        { name: "Hydrogel + Silicone Skirt", cost: 1.40 },
+        { name: "Shell & Assembly", cost: 2.40 }
+      ];
+      function renderBom() {
+        document.getElementById("bom-inputs").innerHTML = bomItems.map(function(b, i) {
+          return '<label class="flex justify-between items-center"><span>' + b.name + '</span>' +
+            '<input type="number" step="0.05" value="' + b.cost + '" data-i="' + i + '" class="bom-in w-20 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-right font-mono"></label>';
+        }).join("");
+        document.querySelectorAll(".bom-in").forEach(function(inp) {
+          inp.addEventListener("input", function() { bomItems[parseInt(this.dataset.i, 10)].cost = parseFloat(this.value) || 0; calcFinance(); });
+        });
+      }
+      function calcFinance() {
+        var bom = bomItems.reduce(function(a, b) { return a + b.cost; }, 0);
+        var price = parseFloat(document.getElementById("fin-price").value) || 0;
+        var hosp = parseInt(document.getElementById("fin-hosp").value, 10) || 0;
+        var uph = parseInt(document.getElementById("fin-uph").value, 10) || 0;
+        var dev = parseFloat(document.getElementById("fin-dev").value) || 0;
+        var contrib = price - bom;
+        var units = hosp * uph;
+        document.getElementById("bom-total").textContent = "$" + bom.toFixed(2);
+        document.getElementById("fin-contrib").textContent = "$" + contrib.toFixed(2);
+        document.getElementById("fin-units").textContent = units.toLocaleString();
+        document.getElementById("fin-rev").textContent = "$" + (units * price).toLocaleString();
+        document.getElementById("fin-be").textContent = contrib > 0 ? Math.ceil(dev / contrib).toLocaleString() : "N/A";
+      }
+      renderBom(); calcFinance();
+      document.querySelectorAll(".fin-in").forEach(function(i) { i.addEventListener("input", calcFinance); });
+
+      // Competitor Table
+      var comps = [
+        { name: "Manual Stethoscope", tech: "Acoustic auscultation", method: "Intermittent bedside", users: "Nurses/Surgeons", reg: "Class I Exempt (general)", mat: "Standard of care", diff: "Peristal adds continuous duty-cycled trend logging", url: "[Verify URL]", date: "2026-11" },
+        { name: "[Add Competitor]", tech: "[e.g. Acoustic patch]", method: "[Continuous]", users: "[Hospital]", reg: "[Verify FDA status]", mat: "[Verify]", diff: "[Enter verified comparison]", url: "[Add verified URL]", date: "[YYYY-MM]" }
+      ];
+      function renderComps() {
+        var h = '<table class="w-full text-[11px] text-left"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="p-2">Competitor</th><th class="p-2">Tech</th><th class="p-2">Method</th><th class="p-2">Reg Status</th><th class="p-2">Differentiator</th><th class="p-2">Source URL</th></tr></thead><tbody class="divide-y divide-slate-800">';
+        comps.forEach(function(c, i) {
+          h += '<tr>' +
+            '<td class="p-1"><input class="cmp-in bg-slate-950 border border-slate-800 rounded px-1.5 py-1 w-full" data-i="' + i + '" data-k="name" value="' + c.name + '"></td>' +
+            '<td class="p-1"><input class="cmp-in bg-slate-950 border border-slate-800 rounded px-1.5 py-1 w-full" data-i="' + i + '" data-k="tech" value="' + c.tech + '"></td>' +
+            '<td class="p-1"><input class="cmp-in bg-slate-950 border border-slate-800 rounded px-1.5 py-1 w-full" data-i="' + i + '" data-k="method" value="' + c.method + '"></td>' +
+            '<td class="p-1"><input class="cmp-in bg-slate-950 border border-slate-800 rounded px-1.5 py-1 w-full" data-i="' + i + '" data-k="reg" value="' + c.reg + '"></td>' +
+            '<td class="p-1"><input class="cmp-in bg-slate-950 border border-slate-800 rounded px-1.5 py-1 w-full" data-i="' + i + '" data-k="diff" value="' + c.diff + '"></td>' +
+            '<td class="p-1"><input class="cmp-in bg-slate-950 border border-slate-800 rounded px-1.5 py-1 w-full" data-i="' + i + '" data-k="url" value="' + c.url + '"></td></tr>';
+        });
+        document.getElementById("comp-table-box").innerHTML = h + '</tbody></table>';
+        document.querySelectorAll(".cmp-in").forEach(function(inp) {
+          inp.addEventListener("input", function() { comps[parseInt(this.dataset.i, 10)][this.dataset.k] = this.value; });
+        });
+      }
+      renderComps();
+      document.getElementById("btn-add-comp").addEventListener("click", function() {
+        comps.push({ name: "[New Competitor]", tech: "", method: "", users: "", reg: "", mat: "", diff: "", url: "", date: "" });
+        renderComps();
+      });
+
+      // Scientific References
+      var refs = [
+        { author: "[Verify Author]", title: "[Postoperative bowel sound monitoring literature reference]", year: "[Year]", doi: "[DOI]", url: "[PubMed/DOI URL]", claim: "Acoustic bowel sound frequency & postoperative ileus context", status: "Requires Verification" }
+      ];
+      function renderRefs() {
+        var h = '<table class="w-full text-[11px] text-left"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="p-2">Author</th><th class="p-2">Title</th><th class="p-2">Year</th><th class="p-2">DOI / URL</th><th class="p-2">Claim</th><th class="p-2">Status</th></tr></thead><tbody class="divide-y divide-slate-800">';
+        refs.forEach(function(r, i) {
+          h += '<tr>' +
+            '<td class="p-1"><input class="ref-in bg-slate-950 border border-slate-800 rounded px-1.5 py-1 w-full" data-i="' + i + '" data-k="author" value="' + r.author + '"></td>' +
+            '<td class="p-1"><input class="ref-in bg-slate-950 border border-slate-800 rounded px-1.5 py-1 w-full" data-i="' + i + '" data-k="title" value="' + r.title + '"></td>' +
+            '<td class="p-1"><input class="ref-in bg-slate-950 border border-slate-800 rounded px-1.5 py-1 w-16" data-i="' + i + '" data-k="year" value="' + r.year + '"></td>' +
+            '<td class="p-1"><input class="ref-in bg-slate-950 border border-slate-800 rounded px-1.5 py-1 w-full" data-i="' + i + '" data-k="doi" value="' + r.doi + '"></td>' +
+            '<td class="p-1"><input class="ref-in bg-slate-950 border border-slate-800 rounded px-1.5 py-1 w-full" data-i="' + i + '" data-k="claim" value="' + r.claim + '"></td>' +
+            '<td class="p-1"><select class="ref-in bg-slate-950 border border-slate-800 rounded px-1.5 py-1" data-i="' + i + '" data-k="status"><option ' + (r.status === "Requires Verification" ? "selected" : "") + '>Requires Verification</option><option ' + (r.status === "Verified" ? "selected" : "") + '>Verified</option></select></td></tr>';
+        });
+        document.getElementById("ref-table-box").innerHTML = h + '</tbody></table>';
+        document.querySelectorAll(".ref-in").forEach(function(inp) {
+          inp.addEventListener("change", function() { refs[parseInt(this.dataset.i, 10)][this.dataset.k] = this.value; });
+        });
+      }
+      renderRefs();
+      document.getElementById("btn-add-ref").addEventListener("click", function() {
+        refs.push({ author: "", title: "", year: "", doi: "", url: "", claim: "", status: "Requires Verification" });
+        renderRefs();
+      });
+
+      selectSection(0);
+    });
+  </script>
+</body>
+</html>

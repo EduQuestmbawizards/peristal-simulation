@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product — Peristal Wearable Pod Concept &amp; Specifications</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body class="bg-white text-slate-900 font-sans antialiased">
+  <div class="bg-[#0b162c] text-slate-200 text-xs px-4 py-2 text-center border-b border-slate-800">
+    <span class="px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 font-semibold mr-2">PROPOSED SPECIFICATIONS</span>
+    Dimensions, materials, and power architectures shown below are unconfirmed conceptual engineering proposals.
+  </div>
+
+  <nav class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-[#0b162c] flex items-center justify-center text-teal-400 font-black text-lg">P</span>
+        <span class="font-bold text-xl tracking-tight text-[#0b162c]">Peristal</span>
+      </a>
+      <div class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+        <a href="index.html" class="hover:text-[#0b162c]">Home</a>
+        <a href="technology.html" class="hover:text-[#0b162c]">Technology</a>
+        <a href="product.html" class="text-teal-700 font-semibold">Product</a>
+        <a href="validation.html" class="hover:text-[#0b162c]">Validation</a>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <a href="demo.html" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-[#0b162c] bg-slate-100 hover:bg-slate-200">Guided Demo</a>
+        <a href="simulator.html" class="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700">Launch Simulator</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-14">
+    <header class="max-w-3xl space-y-3">
+      <div class="text-xs font-bold uppercase tracking-widest text-teal-700">Industrial Design &amp; Hardware Concept</div>
+      <h1 class="text-4xl font-black text-[#0b162c]">Compact, Low-Profile Abdominal Pod</h1>
+      <p class="text-slate-600">Designed around a proposed 40 mm diameter × 9 mm thickness circular envelope to sit comfortably beside postoperative surgical dressings.</p>
+    </header>
+
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-7 bg-[#0b162c] rounded-3xl p-4 border border-slate-800 space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2 text-xs">
+          <span class="text-teal-400 font-bold">Interactive 3D Component Explorer</span>
+          <div class="flex flex-wrap gap-1">
+            <button class="prod-pod-btn px-2.5 py-1 rounded bg-teal-600 text-white font-semibold" data-mode="device">Assembled</button>
+            <button class="prod-pod-btn px-2.5 py-1 rounded bg-slate-800 text-slate-300" data-mode="exploded">Exploded</button>
+            <button class="prod-pod-btn px-2.5 py-1 rounded bg-slate-800 text-slate-300" data-mode="transparent">Transparent</button>
+            <button class="prod-pod-btn px-2.5 py-1 rounded bg-slate-800 text-slate-300" data-mode="cross_section">Cross-Section</button>
+          </div>
+        </div>
+        <div id="prod-pod-3d" class="w-full h-96 rounded-2xl bg-[#090d16]"></div>
+        <div id="prod-pod-info" class="p-3 bg-slate-900 rounded-xl border border-slate-800 text-xs text-slate-300">
+          Click any 3D component layer above to inspect its proposed function.
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 space-y-5">
+        <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
+          <h2 class="font-bold text-[#0b162c]">Proposed Dimensions &amp; Materials (Unconfirmed)</h2>
+          <ul class="text-sm text-slate-600 space-y-1.5 list-disc pl-4">
+            <li><strong>Envelope:</strong> 40 mm diameter × 9 mm height (conceptual)</li>
+            <li><strong>Top Shell:</strong> Medical-grade polycarbonate (proposed)</li>
+            <li><strong>Skirt:</strong> Biocompatible medical silicone perimeter</li>
+            <li><strong>Coupling:</strong> Replaceable hydrogel adhesive ring + acoustic membrane</li>
+            <li><strong>Packaging Concept:</strong> Individual sterile peel-pouch with spare hydrogel rings</li>
+          </ul>
+        </div>
+
+        <div class="p-5 rounded-2xl border border-amber-300 bg-amber-50 space-y-2">
+          <h2 class="font-bold text-amber-950">Unconfirmed Hardware Architecture Options</h2>
+          <p class="text-xs text-amber-900 leading-relaxed">
+            Two candidate power architectures are documented pending final product-owner engineering selection:
+          </p>
+          <div class="text-xs text-amber-900 space-y-1.5 pt-1">
+            <div><strong>Option A (Single-Patient Disposable):</strong> Sealed 225 mAh CR2032-class coin cell (~15 days at 20% duty cycle) with zero hospital reprocessing.</div>
+            <div><strong>Option B (Reusable Pod + Charging Tray):</strong> Sealed rechargeable LiPo pod sanitized between patients, paired with a multi-bay ward charging tray and single-use hydrogel adhesive rings.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-[#0b162c] text-slate-400 text-xs py-8 border-t border-slate-800 text-center">
+    Concept by Team Shreenidhi. Code written with AI assistance (Google Antigravity / Gemini).
+  </footer>
+
+  <script src="js/pod3d.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      window.Peristal.Pod3D.init3DPod(document.getElementById("prod-pod-3d"), function(layer) {
+        if (layer) document.getElementById("prod-pod-info").innerHTML = '<strong class="text-teal-300">' + layer.name + ':</strong> ' + layer.desc;
+      });
+      document.querySelectorAll(".prod-pod-btn").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          document.querySelectorAll(".prod-pod-btn").forEach(function(b) { b.className = "prod-pod-btn px-2.5 py-1 rounded bg-slate-800 text-slate-300"; });
+          this.className = "prod-pod-btn px-2.5 py-1 rounded bg-teal-600 text-white font-semibold";
+          window.Peristal.Pod3D.setViewMode(this.getAttribute("data-mode"));
+        });
+      });
+    });
+  </script>
+</body>
+</html>

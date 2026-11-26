@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peristal — 3-Minute Guided Judges Demonstration</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body class="bg-[#060911] text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- TOP PRESENTATION HEADER -->
+  <header class="bg-[#0b1222] border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <a href="index.html" class="w-8 h-8 rounded-lg bg-teal-500/20 border border-teal-400 flex items-center justify-center font-bold text-teal-400">P</a>
+      <div>
+        <div class="text-sm font-bold text-white flex items-center gap-2">
+          <span>Peristal Guided Judges Demo</span>
+          <span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700 text-[10px]">SIMULATION MODE</span>
+        </div>
+        <div class="text-[11px] text-slate-400">3-Minute Interactive Showcase • Driven by Live Simulation Engine</div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <button id="btn-demo-prev" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700">⏮ Prev</button>
+      <button id="btn-demo-play" class="px-3 py-1.5 rounded bg-teal-600 hover:bg-teal-500 text-slate-950 font-bold">⏸ Pause</button>
+      <button id="btn-demo-next" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700">Next ⏭</button>
+      <button id="btn-demo-restart" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700">↺ Restart</button>
+      <button id="btn-demo-captions" class="px-2.5 py-1.5 rounded bg-teal-950 text-teal-300 border border-teal-700">CC On</button>
+      <button id="btn-demo-voice" class="px-2.5 py-1.5 rounded bg-slate-800 text-slate-300 border border-slate-700">🔇 Voice Off</button>
+      <button id="btn-demo-sound" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-teal-300 border border-slate-700">🔊 Hear Filtered Audio</button>
+      <button id="btn-demo-fullscreen" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700">⛶ Fullscreen</button>
+      <a href="simulator.html" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Open Full Simulator</a>
+    </div>
+  </header>
+
+  <!-- OVERALL PROGRESS BAR -->
+  <div class="w-full h-1.5 bg-slate-900">
+    <div id="demo-progress-bar" class="h-full bg-teal-400 transition-all duration-300" style="width: 11%;"></div>
+  </div>
+
+  <!-- MAIN PRESENTATION STAGE -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-6 flex flex-col justify-between gap-4">
+
+    <div class="flex items-center justify-between text-xs text-slate-400 font-mono">
+      <span id="demo-scene-counter">SCENE 1 OF 9</span>
+      <span id="demo-timer-label">00:00 / 03:00</span>
+    </div>
+
+    <!-- STAGE CONTENT GRID -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      <!-- Left Narrative Card -->
+      <div class="lg:col-span-5 space-y-4">
+        <span id="demo-badge" class="inline-block px-2.5 py-1 rounded-full bg-teal-950 text-teal-300 border border-teal-700 text-xs font-bold uppercase tracking-wider">The Clinical Problem</span>
+        <h1 id="demo-title" class="text-3xl font-black tracking-tight text-white leading-tight">Postoperative Bowel Monitoring Is Intermittent</h1>
+        <p id="demo-body" class="text-sm text-slate-300 leading-relaxed"></p>
+        <div id="demo-live-metrics" class="grid grid-cols-2 gap-3 pt-2">
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
+            <div class="text-[11px] text-slate-400">Live Activity Index</div>
+            <div id="demo-metric-idx" class="text-2xl font-bold font-mono text-teal-400">--</div>
+            <div class="text-[10px] text-slate-500">Synthetic demo score</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
+            <div class="text-[11px] text-slate-400">Detected Burst Rate</div>
+            <div id="demo-metric-rate" class="text-2xl font-bold font-mono text-white">--</div>
+            <div class="text-[10px] text-slate-500">200-1000 Hz proposed band</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Interactive Visual Stage -->
+      <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 h-[410px] flex flex-col justify-center relative overflow-hidden">
+        <div id="stage-pod3d" class="w-full h-full hidden"></div>
+        <div id="stage-patient3d" class="w-full h-full hidden"></div>
+        <div id="stage-waveforms" class="w-full h-full hidden flex flex-col justify-center gap-3">
+          <canvas id="demo-canvas-raw" class="w-full h-36 rounded-lg bg-[#090d16]"></canvas>
+          <canvas id="demo-canvas-filt" class="w-full h-44 rounded-lg bg-[#090d16]"></canvas>
+        </div>
+        <div id="stage-trends" class="w-full h-full hidden flex flex-col justify-center">
+          <canvas id="demo-canvas-trend" class="w-full h-72 rounded-lg bg-[#090d16]"></canvas>
+        </div>
+        <div id="stage-roadmap" class="w-full h-full hidden flex flex-col justify-center p-4 space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- CAPTIONS BAR -->
+    <div id="demo-caption-box" class="bg-slate-950/90 border border-slate-800 rounded-xl px-5 py-3 text-center text-sm text-slate-200 shadow-lg">
+      Loading guided demonstration...
+    </div>
+
+    <!-- SCENE PILLS -->
+    <div id="demo-scene-pills" class="flex flex-wrap justify-center gap-1.5"></div>
+  </main>
+
+  <footer class="bg-[#0b1222] border-t border-slate-800 px-4 py-2 text-[11px] text-slate-400 flex justify-between">
+    <span>SIMULATION MODE: synthetic concept demonstration, not medical measurements or clinical diagnosis.</span>
+    <span>Concept by Team Shreenidhi.</span>
+  </footer>
+
+  <script src="js/rng.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/dsp.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/device.js"></script>
+  <script src="js/alerts.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/pod3d.js"></script>
+  <script src="js/patient3d.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      window.Peristal.App.init();
+
+      var SCENES = [
+        {
+          badge: "1. The Problem",
+          title: "Postoperative Bowel Monitoring Is Intermittent",
+          duration: 20,
+          visual: "patient",
+          patientMode: "external",
+          scenario: "normal",
+          body: "After abdominal surgery, clinicians rely on brief stethoscope checks and subjective patient milestones. Continuous visibility into acoustic motility recovery is missing.",
+          caption: "Post-surgical recovery monitoring currently relies on brief, intermittent bedside auscultation."
+        },
+        {
+          badge: "2. Wearable Device",
+          title: "Meet Peristal: Proposed 40 mm × 9 mm Acoustic Pod",
+          duration: 20,
+          visual: "pod",
+          podMode: "device",
+          scenario: "normal",
+          body: "Peristal is a low-profile wearable acoustic pod concept designed to rest gently on intact abdominal skin beside the surgical dressing.",
+          caption: "The proposed Peristal wearable pod measures 40 mm in diameter and 9 mm in thickness."
+        },
+        {
+          badge: "3. Hardware Stack",
+          title: "Exploded Internal Architecture",
+          duration: 20,
+          visual: "pod",
+          podMode: "exploded",
+          scenario: "normal",
+          body: "Inside: a piezoelectric contact sensor, acoustic membrane, hydrogel ring, microcontroller with 12-bit ADC, BLE SoC, and 225 mAh power cell (disposable vs. rechargeable options under review).",
+          caption: "Piezoelectric contact sensing pairs with ultra-low-power 20% duty-cycled electronics."
+        },
+        {
+          badge: "4. Placement & Anatomy",
+          title: "Illustrative Placement Beside Surgical Dressing",
+          duration: 20,
+          visual: "patient",
+          patientMode: "transparent",
+          scenario: "normal",
+          body: "Placed on intact skin in the Right Lower Quadrant (RLQ), Peristal avoids the sterile surgical dressing to preserve skin-to-sensor acoustic coupling.",
+          caption: "Illustrative 3D anatomy shows pod placement on intact RLQ skin beside the midline dressing."
+        },
+        {
+          badge: "5. Acoustic Capture",
+          title: "Acoustic Propagation & 20% Duty Cycle",
+          duration: 20,
+          visual: "patient",
+          patientMode: "acoustic",
+          scenario: "normal",
+          body: "Every 10 minutes, the pod wakes for 2 minutes to capture 8 kHz acoustic vibrations, keeping power consumption low across multi-day recovery.",
+          caption: "Acoustic waves propagate through tissue to the piezo disc during each 2-minute listening window."
+        },
+        {
+          badge: "6. Digital Filtering",
+          title: "200–1000 Hz Proposed Simulation Band & Burst Detection",
+          duration: 20,
+          visual: "waveforms",
+          scenario: "noisy_ward",
+          body: "Even in a noisy ward with heartbeats, breathing, speech, and infusion pump hum, our 4th-order Butterworth bandpass filter and rolling-median MAD detector isolate acoustic bursts.",
+          caption: "Live engine: 4th-order Butterworth filtering isolates synthetic bursts from ward and body noise."
+        },
+        {
+          badge: "7. Wireless & Trends",
+          title: "BLE Telemetry & Discrete Motility Trends",
+          duration: 20,
+          visual: "trends",
+          scenario: "post_op",
+          body: "Compact summary packets stream via BLE to the nursing tablet—or buffer up to 24 hours offline—plotting discrete Activity Index dots without fabricating interpolated lines.",
+          caption: "Discrete acquisition dots track simulated recovery trends without interpolating across sleep intervals."
+        },
+        {
+          badge: "8. Surveillance Alert",
+          title: "Non-Diagnostic Alert with Anti-Chatter Hysteresis",
+          duration: 20,
+          visual: "trends",
+          scenario: "low_activity",
+          step3: true,
+          body: "If contact is valid (≥60%) and Activity Index stays below 25 for 3 consecutive valid windows, Peristal flags: 'Pattern demonstrated: sustained low simulated acoustic activity.'",
+          caption: "Contact-verified 3-window triggering and 2-window hysteresis prevent false-alarm chattering."
+        },
+        {
+          badge: "9. Validation Roadmap",
+          title: "From Digital Prototype to Future Clinical Validation",
+          duration: 20,
+          visual: "roadmap",
+          scenario: "normal",
+          body: "Software verification is complete with 14/14 passing tests. Next milestones: physical piezo benchtop prototype, acoustic phantom testing, and future IRB clinical feasibility studies.",
+          caption: "Peristal by Team Shreenidhi — responsibly separating digital simulation from future clinical trials."
+        }
+      ];
+
+      var curIdx = 0, sceneElapsed = 0, isPlaying = true, showCaptions = true, voiceOn = false;
+      var podInited = false, patInited = false;
+
+      function loadScene(idx) {
+        curIdx = Math.max(0, Math.min(SCENES.length - 1, idx));
+        sceneElapsed = 0;
+        var sc = SCENES[curIdx];
+
+        document.getElementById("demo-badge").textContent = sc.badge;
+        document.getElementById("demo-title").textContent = sc.title;
+        document.getElementById("demo-body").textContent = sc.body;
+        document.getElementById("demo-caption-box").textContent = sc.caption;
+        document.getElementById("demo-scene-counter").textContent = "SCENE " + (curIdx + 1) + " OF " + SCENES.length;
+
+        window.Peristal.App.applyScenario(sc.scenario);
+        if (sc.step3) window.Peristal.App.stepThreeWindows();
+
+        var score = window.Peristal.App.getCurrentScoreData();
+        if (score) {
+          document.getElementById("demo-metric-idx").textContent = score.activityIndex + " / 100";
+          document.getElementById("demo-metric-rate").textContent = score.burstRate.toFixed(1) + " bpm";
+        }
+
+        ["stage-pod3d", "stage-patient3d", "stage-waveforms", "stage-trends", "stage-roadmap"].forEach(function(id) {
+          document.getElementById(id).classList.add("hidden");
+        });
+
+        if (sc.visual === "pod") {
+          var el = document.getElementById("stage-pod3d"); el.classList.remove("hidden");
+          if (!podInited) { window.Peristal.Pod3D.init3DPod(el); podInited = true; }
+          window.Peristal.Pod3D.setViewMode(sc.podMode || "device");
+        } else if (sc.visual === "patient") {
+          var pel = document.getElementById("stage-patient3d"); pel.classList.remove("hidden");
+          if (!patInited) { window.Peristal.Patient3D.init(pel); patInited = true; }
+          window.Peristal.Patient3D.setViewMode(sc.patientMode || "transparent");
+        } else if (sc.visual === "waveforms") {
+          document.getElementById("stage-waveforms").classList.remove("hidden");
+          window.Peristal.Charts.renderWaveforms(
+            document.getElementById("demo-canvas-raw"),
+            document.getElementById("demo-canvas-filt"),
+            window.Peristal.App.getCurrentRawSamples(),
+            window.Peristal.App.getCurrentFilteredSamples(),
+            window.Peristal.App.getCurrentDetectedEvents(),
+            { windowSec: 20, contactQuality: window.Peristal.App.getSettings().contactQuality }
+          );
+        } else if (sc.visual === "trends") {
+          document.getElementById("stage-trends").classList.remove("hidden");
+          window.Peristal.Charts.renderTrends(
+            document.getElementById("demo-canvas-trend"),
+            window.Peristal.App.getAcquisitionHistory(),
+            { rangeHours: 24, showBurstOverlay: true }
+          );
+        } else if (sc.visual === "roadmap") {
+          var rEl = document.getElementById("stage-roadmap"); rEl.classList.remove("hidden");
+          rEl.innerHTML = '<div class="text-teal-400 font-bold text-sm">Validation &amp; Regulatory Roadmap</div>' +
+            '<div class="space-y-2 text-xs">' +
+            '<div class="p-2.5 rounded bg-teal-950/60 border border-teal-500 text-teal-200">✓ 1. Digital Prototype &amp; Software Verification (Completed — 14/14 Tests Pass)</div>' +
+            '<div class="p-2.5 rounded bg-slate-800 border border-slate-700 text-slate-300">→ 2. Physical Piezo Benchtop &amp; Acoustic Phantom Characterization (Future)</div>' +
+            '<div class="p-2.5 rounded bg-slate-800 border border-slate-700 text-slate-300">→ 3. IRB Human Feasibility Study (Future)</div>' +
+            '<div class="p-2.5 rounded bg-slate-800 border border-slate-700 text-slate-300">→ 4. Clinical Validation &amp; Regulatory Pathway (Future)</div>' +
+            '</div>';
+        }
+
+        if (voiceOn && window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+          var utt = new SpeechSynthesisUtterance(sc.title + ". " + sc.body);
+          utt.rate = 1.02;
+          window.speechSynthesis.speak(utt);
+        }
+
+        renderPills();
+        updateProgressUI();
+      }
+
+      function renderPills() {
+        var pillsEl = document.getElementById("demo-scene-pills");
+        pillsEl.innerHTML = SCENES.map(function(s, i) {
+          return '<button class="px-2.5 py-1 rounded-full text-[11px] font-semibold border ' +
+            (i === curIdx ? 'bg-teal-600 text-slate-950 border-teal-400' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white') +
+            '" data-idx="' + i + '">' + (i + 1) + '</button>';
+        }).join("");
+        pillsEl.querySelectorAll("button").forEach(function(b) {
+          b.addEventListener("click", function() { loadScene(parseInt(this.dataset.idx, 10)); });
+        });
+      }
+
+      function updateProgressUI() {
+        var totalElapsed = curIdx * 20 + sceneElapsed;
+        var pct = Math.min(100, (totalElapsed / 180) * 100);
+        document.getElementById("demo-progress-bar").style.width = pct + "%";
+        var m = Math.floor(totalElapsed / 60), s = totalElapsed % 60;
+        document.getElementById("demo-timer-label").textContent = "0" + m + ":" + (s < 10 ? "0" + s : s) + " / 03:00";
+      }
+
+      setInterval(function() {
+        if (!isPlaying) return;
+        sceneElapsed++;
+        if (sceneElapsed >= SCENES[curIdx].duration) {
+          if (curIdx < SCENES.length - 1) loadScene(curIdx + 1);
+          else { isPlaying = false; document.getElementById("btn-demo-play").textContent = "▶ Play"; }
+        } else {
+          updateProgressUI();
+        }
+      }, 1000);
+
+      document.getElementById("btn-demo-play").addEventListener("click", function() {
+        isPlaying = !isPlaying;
+        this.textContent = isPlaying ? "⏸ Pause" : "▶ Play";
+      });
+      document.getElementById("btn-demo-prev").addEventListener("click", function() { loadScene(curIdx - 1); });
+      document.getElementById("btn-demo-next").addEventListener("click", function() { loadScene(curIdx + 1); });
+      document.getElementById("btn-demo-restart").addEventListener("click", function() { isPlaying = true; document.getElementById("btn-demo-play").textContent = "⏸ Pause"; loadScene(0); });
+      document.getElementById("btn-demo-captions").addEventListener("click", function() {
+        showCaptions = !showCaptions;
+        document.getElementById("demo-caption-box").classList.toggle("hidden", !showCaptions);
+        this.textContent = showCaptions ? "CC On" : "CC Off";
+      });
+      document.getElementById("btn-demo-voice").addEventListener("click", function() {
+        voiceOn = !voiceOn;
+        this.textContent = voiceOn ? "🔊 Voice On" : "🔇 Voice Off";
+        if (!voiceOn && window.speechSynthesis) window.speechSynthesis.cancel();
+      });
+      document.getElementById("btn-demo-sound").addEventListener("click", function() {
+        window.Peristal.Audio.play(window.Peristal.App.getCurrentFilteredSamples(), "filtered");
+      });
+      document.getElementById("btn-demo-fullscreen").addEventListener("click", function() {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      });
+
+      loadScene(0);
+    });
+  </script>
+</body>
+</html>

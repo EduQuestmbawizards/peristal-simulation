@@ -30,7 +30,7 @@ window.Peristal = window.Peristal || {};
   };
 
   var waveformZoom = 1.0, waveformPan = 0.0, selectedTrendIndex = null;
-  var dutyCycleSecondInterval = null;
+  var dutyCycleSecondInterval = null, paused = false;
 
   function init() {
     window.Peristal.RNG.setSeed(settings.seed);
@@ -119,6 +119,7 @@ window.Peristal = window.Peristal || {};
     device.state.remainingSleepSec = wallSec;
 
     dutyCycleSecondInterval = setInterval(function() {
+      if (paused) return;
       if (device.state.currentState === window.Peristal.Device.STATES.LISTENING) {
         if (--device.state.remainingListenSec <= 0) {
           processSingleWindow(true);
@@ -277,6 +278,25 @@ window.Peristal = window.Peristal || {};
     settings.noiseLevel = s.noiseLevel; settings.contactQuality = s.contactQuality; settings.gainDb = s.gainDb;
     settings.enableSpeech = s.enableSpeech; settings.enablePump = s.enablePump; settings.enableMotion = s.enableMotion;
 
+    if (device) {
+      device.state.batteryOverride = s.batteryOverride !== undefined ? s.batteryOverride : null;
+      device.updateBatteryDrain();
+      if (s.bleAction === "disconnect") device.disconnect();
+      else if (s.bleAction === "buffer_4") {
+        device.disconnect();
+        for (var k = 0; k < 4; k++) processSingleWindow(false);
+      } else if (s.bleAction === "reconnect") {
+        if (device.state.isConnected) {
+          device.disconnect();
+          for (var m = 0; m < 3; m++) processSingleWindow(false);
+        }
+        device.reconnect(null, function() { refreshAllViews(); });
+      } else if (!device.state.isConnected) {
+        device.state.isConnected = true;
+        device.state.currentState = window.Peristal.Device.STATES.LISTENING;
+      }
+    }
+
     var sB = document.getElementById("slider-burst-rate"), sN = document.getElementById("slider-noise");
     var sC = document.getElementById("slider-contact"), sG = document.getElementById("slider-gain");
     if (sB) sB.value = settings.burstRateBpm; if (sN) sN.value = settings.noiseLevel;
@@ -285,6 +305,7 @@ window.Peristal = window.Peristal || {};
   }
 
   function resetDemo() {
+    paused = false;
     settings.seed = 42; window.Peristal.RNG.setSeed(42);
     device.reset(); alertEngine.reset();
     applyScenario("normal"); generateModelHistory();
@@ -298,10 +319,16 @@ window.Peristal = window.Peristal || {};
     getCurrentScoreData: function() { return currentScoreData; },
     getCurrentRawSamples: function() { return currentRawSamples; },
     getCurrentFilteredSamples: function() { return currentFilteredSamples; },
+    getCurrentDetectedEvents: function() { return currentDetectedEvents; },
+    getCurrentGroundTruth: function() { return currentGroundTruth; },
+    getCurrentGroundTruthMetrics: function() { return currentGroundTruthMetrics; },
     processSingleWindow: processSingleWindow,
     stepOneWindow: function() { processSingleWindow(true); },
     stepThreeWindows: function() { for (var k = 0; k < 3; k++) processSingleWindow(false); refreshAllViews(); },
     applyScenario: applyScenario, resetDemo: resetDemo,
+    togglePause: function() { paused = !paused; return paused; },
+    isPaused: function() { return paused; },
+    setSpeedMode: function(mode) { settings.speedMode = mode; startDutyCycleLoop(); },
     refreshWaveforms: refreshWaveforms, refreshTrends: refreshTrends,
     setWaveformZoom: function(z) { waveformZoom = z; refreshWaveforms(); }
   };

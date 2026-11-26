@@ -1,0 +1,18 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/technology", "destination": "/technology.html" },
+    { "source": "/how-it-works", "destination": "/index.html#how-it-works" },
+    { "source": "/product", "destination": "/product.html" },
+    { "source": "/validation", "destination": "/validation.html" },
+    { "source": "/impact", "destination": "/index.html#impact" },
+    { "source": "/team", "destination": "/index.html#team" },
+    { "source": "/demo", "destination": "/demo.html" },
+    { "source": "/simulator", "destination": "/simulator.html" },
+    { "source": "/studio/assets", "destination": "/studio/assets.html" },
+    { "source": "/studio/video", "destination": "/studio/video.html" },
+    { "source": "/studio/brief", "destination": "/studio/brief.html" },
+    { "source": "/studio/submission", "destination": "/studio/submission.html" }
+  ]
+}

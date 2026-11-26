@@ -175,6 +175,88 @@ window.Peristal = window.Peristal || {};
       enablePump: true,
       enableMotion: true,
       postOpHour: 30
+    },
+    PATIENT_MOVEMENT: {
+      id: "patient_movement",
+      name: "Patient Movement",
+      description: "High motion artifacts (<250 Hz swings & friction clicks) testing signal quality rejection.",
+      burstRateBpm: 5.5,
+      noiseLevel: 65,
+      contactQuality: 78,
+      gainDb: 20,
+      enableSpeech: false,
+      enablePump: false,
+      enableMotion: true,
+      postOpHour: 36
+    },
+    POOR_CONTACT: {
+      id: "poor_contact",
+      name: "Poor Sensor Contact",
+      description: "Contact quality <40% triggers CONTACT_LOSS and suspends low-activity alerts.",
+      burstRateBpm: 5.0,
+      noiseLevel: 15,
+      contactQuality: 25,
+      gainDb: 20,
+      enableSpeech: false,
+      enablePump: false,
+      enableMotion: false,
+      postOpHour: 36
+    },
+    LOW_BATTERY: {
+      id: "low_battery",
+      name: "Low Battery",
+      description: "Simulates 16% remaining cell capacity (LOW BATTERY amber notice + LED indicator).",
+      burstRateBpm: 6.0,
+      noiseLevel: 12,
+      contactQuality: 95,
+      gainDb: 20,
+      enableSpeech: false,
+      enablePump: false,
+      enableMotion: false,
+      postOpHour: 36,
+      batteryOverride: 16
+    },
+    BLE_DISCONNECT: {
+      id: "ble_disconnect",
+      name: "Bluetooth Disconnection",
+      description: "Simulates BLE link drop; tablet marks last reading STALE while pod buffers.",
+      burstRateBpm: 5.5,
+      noiseLevel: 15,
+      contactQuality: 94,
+      gainDb: 20,
+      enableSpeech: false,
+      enablePump: false,
+      enableMotion: false,
+      postOpHour: 36,
+      bleAction: "disconnect"
+    },
+    OFFLINE_BUFFERING: {
+      id: "offline_buffering",
+      name: "Offline Data Buffering",
+      description: "Pod disconnects and buffers 4 consecutive windows in local 24h flash memory.",
+      burstRateBpm: 5.0,
+      noiseLevel: 15,
+      contactQuality: 94,
+      gainDb: 20,
+      enableSpeech: false,
+      enablePump: false,
+      enableMotion: false,
+      postOpHour: 36,
+      bleAction: "buffer_4"
+    },
+    RECONNECT_SYNC: {
+      id: "reconnect_sync",
+      name: "Reconnect & Sync",
+      description: "Re-establishes virtual BLE and syncs buffered windows in chronological order.",
+      burstRateBpm: 6.0,
+      noiseLevel: 12,
+      contactQuality: 95,
+      gainDb: 20,
+      enableSpeech: false,
+      enablePump: false,
+      enableMotion: false,
+      postOpHour: 36,
+      bleAction: "reconnect"
     }
   };
 
