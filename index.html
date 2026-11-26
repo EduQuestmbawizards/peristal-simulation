@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peristal Virtual Prototype v1 - Wearable Acoustic Bowel Sound Simulation</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js and OrbitControls for Pod 3D tab -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #tab-report, #tab-report * { visibility: visible; }
+      #tab-report { position: absolute; left: 0; top: 0; width: 100%; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-[#090d16] text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-teal-500 selection:text-slate-950">
+
+  <!-- GLOBAL MANDATORY DISCLAIMER BANNER -->
+  <header class="no-print bg-amber-950/90 border-b border-amber-600/70 text-amber-200 text-xs px-4 py-2 flex items-center justify-between sticky top-0 z-50 shadow-md">
+    <div class="flex items-center gap-2">
+      <span class="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-black tracking-wide text-[10px]">SIMULATION</span>
+      <span class="font-medium">
+        SIMULATION MODE: all waveforms, sounds, scores, alerts and patient states are synthetically generated for concept demonstration. They are not medical measurements, diagnostic outputs, or clinically validated thresholds.
+      </span>
+    </div>
+    <div class="text-[11px] text-amber-400/90 whitespace-nowrap pl-4">
+      200-1000 Hz proposed simulation band (not a proven clinical band)
+    </div>
+  </header>
+
+  <!-- TOP CLINICAL APP HEADER & NAVIGATION TABS -->
+  <nav class="no-print bg-[#0d1527] border-b border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-teal-500/20 border border-teal-400 flex items-center justify-center font-bold text-teal-400 text-lg">
+        P
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold tracking-tight text-white text-base">PERISTAL</span>
+          <span class="text-xs font-mono text-teal-400 bg-teal-950/80 px-1.5 py-0.2 rounded border border-teal-800">v1.0 Virtual Prototype</span>
+        </div>
+        <div class="text-[10px] text-slate-400">Post-Op Abdominal Acoustic Monitoring Simulation</div>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-lg border border-slate-800 text-xs font-semibold overflow-x-auto">
+      <button class="nav-tab-btn px-3 py-1.5 rounded-md border border-teal-500 bg-teal-600/30 text-teal-300 transition-colors" data-tab="ward">
+        Ward View
+      </button>
+      <button class="nav-tab-btn px-3 py-1.5 rounded-md border border-transparent text-slate-400 hover:text-slate-200 transition-colors" data-tab="monitor">
+        Live Monitor
+      </button>
+      <button class="nav-tab-btn px-3 py-1.5 rounded-md border border-transparent text-slate-400 hover:text-slate-200 transition-colors" data-tab="trends">
+        Motility Trends
+      </button>
+      <button class="nav-tab-btn px-3 py-1.5 rounded-md border border-transparent text-slate-400 hover:text-slate-200 transition-colors flex items-center gap-1.5" data-tab="alerts">
+        Alerts
+        <span id="nav-alerts-badge" class="hidden px-1.5 py-0.2 bg-amber-500 text-slate-950 text-[10px] font-bold rounded-full">0</span>
+      </button>
+      <button class="nav-tab-btn px-3 py-1.5 rounded-md border border-transparent text-slate-400 hover:text-slate-200 transition-colors" data-tab="simulator">
+        Simulator Console
+      </button>
+      <button class="nav-tab-btn px-3 py-1.5 rounded-md border border-transparent text-slate-400 hover:text-slate-200 transition-colors" data-tab="pod">
+        Pod & Placement
+      </button>
+      <button class="nav-tab-btn px-3 py-1.5 rounded-md border border-transparent text-slate-400 hover:text-slate-200 transition-colors" data-tab="report">
+        Clinical Report
+      </button>
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <div class="flex items-center gap-2 text-xs">
+      <a href="tests.html" target="_blank" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-mono flex items-center gap-1.5">
+        <span>🧪</span> <span>Self-Tests</span>
+      </a>
+      <button id="btn-quick-reset" class="px-2.5 py-1 rounded bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-700 font-medium">
+        Reset Demo
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN TAB CONTENT CONTAINER -->
+  <main class="flex-1 p-4 max-w-7xl w-full mx-auto space-y-4">
+
+    <!-- ==================== TAB 1: WARD VIEW ==================== -->
+    <section id="tab-ward" class="tab-content space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+            Surgical Ward 4B <span class="text-xs font-normal text-slate-400 font-mono">(4 Simulated Pods)</span>
+          </h1>
+          <p class="text-xs text-slate-400">Continuous post-operative acoustic motility surveillance overview</p>
+        </div>
+
+        <!-- Filter Chips -->
+        <div class="flex items-center gap-2 text-xs">
+          <span class="text-slate-400 text-[11px]">Filter:</span>
+          <button class="ward-filter-btn px-2.5 py-1 rounded-full bg-teal-950 text-teal-300 border border-teal-600/60 font-semibold" data-filter="all">All (4)</button>
+          <button class="ward-filter-btn px-2.5 py-1 rounded-full bg-slate-900 text-slate-300 border border-slate-800" data-filter="normal">Normal (2)</button>
+          <button class="ward-filter-btn px-2.5 py-1 rounded-full bg-slate-900 text-slate-300 border border-slate-800" data-filter="attention">Attention (1)</button>
+          <button class="ward-filter-btn px-2.5 py-1 rounded-full bg-slate-900 text-slate-300 border border-slate-800" data-filter="offline">Offline (1)</button>
+        </div>
+      </div>
+
+      <!-- PATIENT CARDS GRID -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <!-- LIVE PATIENT CARD (DEMO-004) -->
+        <div class="ward-card bg-slate-900/90 border-2 border-teal-500/80 rounded-xl p-4 flex flex-col justify-between space-y-3 shadow-lg shadow-teal-950/20 relative" data-status="recovering">
+          <div class="absolute top-2 right-2">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/40 animate-pulse">LIVE PIPELINE</span>
+          </div>
+
+          <div>
+            <div class="flex items-baseline justify-between pr-24">
+              <span class="font-bold text-white text-base">DEMO-004</span>
+              <span class="text-xs font-mono text-slate-400">Bed 12</span>
+            </div>
+            <div class="text-[11px] text-slate-400">Post-Op Day 2 (POH 36:20)</div>
+          </div>
+
+          <div class="bg-slate-950/80 p-3 rounded-lg border border-slate-800 space-y-1">
+            <div class="text-[11px] text-slate-400 flex justify-between">
+              <span>Activity Index</span>
+              <span class="text-teal-400 font-mono font-bold">↗ recovering</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="ward-live-index" class="text-3xl font-bold font-mono text-teal-400">68</span>
+              <span class="text-xs text-slate-400">/ 100</span>
+            </div>
+            <div class="text-[10px] text-slate-500 italic">Synthetic demonstration score, not a clinical scale.</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">Burst Rate</div>
+              <div id="ward-live-rate" class="text-slate-200 font-semibold">5.8 bpm</div>
+            </div>
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">Contact</div>
+              <div id="ward-live-contact" class="text-slate-200 font-semibold">95%</div>
+            </div>
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">Battery</div>
+              <div id="ward-live-battery" class="text-emerald-400 font-semibold">94%</div>
+            </div>
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">BLE Link</div>
+              <div id="ward-live-ble" class="text-teal-400 font-semibold">Online</div>
+            </div>
+          </div>
+
+          <button class="w-full py-2 rounded-lg bg-teal-600 hover:bg-teal-500 text-slate-950 font-bold text-xs transition-colors flex items-center justify-center gap-1.5 btn-open-patient">
+            <span>Open Patient Monitor</span> <span>→</span>
+          </button>
+        </div>
+
+        <!-- STATIC DEMO CARD 1: Normal Recovery -->
+        <div class="ward-card bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex flex-col justify-between space-y-3" data-status="normal">
+          <div class="flex items-baseline justify-between">
+            <div>
+              <div class="font-bold text-white text-base">DEMO-001</div>
+              <div class="text-[11px] text-slate-400">Post-Op Day 1 • Bed 04</div>
+            </div>
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-400">model-generated</span>
+          </div>
+
+          <div class="bg-slate-950/60 p-3 rounded-lg border border-slate-800/80 space-y-1">
+            <div class="text-[11px] text-slate-400 flex justify-between">
+              <span>Activity Index</span>
+              <span class="text-emerald-400 font-mono font-bold">↗ stable</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="text-3xl font-bold font-mono text-emerald-400">72</span>
+              <span class="text-xs text-slate-400">/ 100</span>
+            </div>
+            <div class="text-[10px] text-slate-500 italic">Synthetic demonstration score, not a clinical scale.</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono text-slate-300">
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">Burst Rate</div>
+              <div>6.2 bpm</div>
+            </div>
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">Contact</div>
+              <div>98%</div>
+            </div>
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">Battery</div>
+              <div class="text-emerald-400">89%</div>
+            </div>
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">Status</div>
+              <div class="text-emerald-400">Normal</div>
+            </div>
+          </div>
+
+          <button class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors btn-open-patient">
+            Open Patient
+          </button>
+        </div>
+
+        <!-- STATIC DEMO CARD 2: Sustained Low Activity (Attention) -->
+        <div class="ward-card bg-slate-900/60 border border-amber-600/50 rounded-xl p-4 flex flex-col justify-between space-y-3" data-status="attention">
+          <div class="flex items-baseline justify-between">
+            <div>
+              <div class="font-bold text-white text-base">DEMO-002</div>
+              <div class="text-[11px] text-slate-400">Post-Op Day 2 • Bed 08</div>
+            </div>
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-400">model-generated</span>
+          </div>
+
+          <div class="bg-slate-950/60 p-3 rounded-lg border border-amber-900/60 space-y-1">
+            <div class="text-[11px] text-slate-400 flex justify-between">
+              <span>Activity Index</span>
+              <span class="text-amber-400 font-mono font-bold">↘ low activity</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="text-3xl font-bold font-mono text-amber-400">18</span>
+              <span class="text-xs text-slate-400">/ 100</span>
+            </div>
+            <div class="text-[10px] text-slate-500 italic">Synthetic demonstration score, not a clinical scale.</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono text-slate-300">
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">Burst Rate</div>
+              <div class="text-amber-300">0.4 bpm</div>
+            </div>
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">Contact</div>
+              <div>94%</div>
+            </div>
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">Battery</div>
+              <div class="text-emerald-400">82%</div>
+            </div>
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">Alert</div>
+              <div class="text-amber-400 font-bold">Attention</div>
+            </div>
+          </div>
+
+          <button class="w-full py-2 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-600/50 text-xs font-semibold transition-colors btn-open-patient">
+            Open Patient
+          </button>
+        </div>
+
+        <!-- STATIC DEMO CARD 3: Offline / Buffering -->
+        <div class="ward-card bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex flex-col justify-between space-y-3 opacity-90" data-status="offline">
+          <div class="flex items-baseline justify-between">
+            <div>
+              <div class="font-bold text-white text-base">DEMO-003</div>
+              <div class="text-[11px] text-slate-400">Post-Op Day 1 • Bed 15</div>
+            </div>
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-400">model-generated</span>
+          </div>
+
+          <div class="bg-slate-950/60 p-3 rounded-lg border border-slate-800/80 space-y-1">
+            <div class="text-[11px] text-slate-400 flex justify-between">
+              <span>Activity Index</span>
+              <span class="text-slate-400 font-mono font-bold">STALE (32m)</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="text-3xl font-bold font-mono text-slate-400">52</span>
+              <span class="text-xs text-slate-400">/ 100</span>
+            </div>
+            <div class="text-[10px] text-slate-500 italic">Synthetic demonstration score, not a clinical scale.</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono text-slate-300">
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">Burst Rate</div>
+              <div>4.2 bpm</div>
+            </div>
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">Contact</div>
+              <div>90%</div>
+            </div>
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">Battery</div>
+              <div class="text-amber-400">45%</div>
+            </div>
+            <div class="bg-slate-950/50 p-1.5 rounded">
+              <div class="text-[10px] text-slate-500">BLE Link</div>
+              <div class="text-rose-400 font-semibold">Offline</div>
+            </div>
+          </div>
+
+          <button class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors btn-open-patient">
+            Open Patient
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LIVE MONITOR ==================== -->
+    <section id="tab-monitor" class="tab-content hidden space-y-4">
+
+      <!-- TOP CLINICAL STATUS STRIP -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-md">
+        <div class="flex items-center gap-3">
+          <!-- Hardware Pod SVG LED -->
+          <svg class="w-6 h-6 flex-shrink-0" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10" fill="#0f172a" stroke="#334155" stroke-width="2" />
+            <circle id="pod-led" cx="12" cy="12" r="5" fill="#10b981" />
+          </svg>
+          <div>
+            <div class="font-bold text-white text-sm flex items-center gap-2">
+              <span>POD P-0042</span>
+              <span class="text-slate-400 font-normal font-mono text-xs">(DEMO-004 • Bed 12)</span>
+            </div>
+            <div id="strip-state" class="text-xs">
+              <span class="text-teal-300 font-mono">LISTENING 00:18 remaining</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div id="strip-connection" class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-950/70 text-emerald-300 border border-emerald-600/50 flex items-center">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span>CONNECTED
+          </div>
+          <div id="strip-contact" class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+            CONTACT: 95%
+          </div>
+          <div id="strip-battery" class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-800 text-emerald-400 border border-slate-700">
+            BATTERY: 94% (NORMAL)
+          </div>
+        </div>
+      </div>
+
+      <!-- METRIC CARDS -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-1">
+          <div class="text-[11px] text-slate-400 font-medium">Activity Index</div>
+          <div id="metric-index" class="text-4xl font-bold font-mono text-teal-400">68</div>
+          <div class="text-[10px] text-slate-500 italic">Synthetic demonstration score, not a clinical scale.</div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-1">
+          <div class="text-[11px] text-slate-400 font-medium">Burst Rate</div>
+          <div id="metric-rate" class="text-3xl font-bold font-mono text-slate-200">5.8 bpm</div>
+          <div class="text-[10px] text-slate-500">Acoustic events / min</div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-1">
+          <div class="text-[11px] text-slate-400 font-medium">Rhythm Regularity</div>
+          <div id="metric-rhythm" class="text-3xl font-bold font-mono text-slate-200">74 / 100</div>
+          <div class="text-[10px] text-slate-500">1 - CV(inter-burst intervals)</div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-1">
+          <div class="text-[11px] text-slate-400 font-medium">Signal Quality</div>
+          <div id="metric-sq" class="text-3xl font-bold font-mono text-slate-200">92%</div>
+          <div class="text-[10px] text-slate-500">Acoustic SNR & contact rating</div>
+        </div>
+      </div>
+
+      <!-- DUAL WAVEFORM CANVASES ON SHARED TIME AXIS -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-white tracking-wide">Acoustic Motility Waveforms</h2>
+            <span class="text-[11px] text-slate-400 font-mono">(Shared Time Axis)</span>
+          </div>
+
+          <!-- AUDIO CONTROLS & ZOOM -->
+          <div class="flex items-center gap-2 text-xs">
+            <button id="btn-play-raw" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold flex items-center gap-1.5 transition-all">
+              <span>▶ Play Raw</span>
+            </button>
+            <button id="btn-play-filt" class="px-3 py-1.5 rounded bg-teal-600 hover:bg-teal-500 text-slate-950 font-bold flex items-center gap-1.5 transition-all">
+              <span>▶ Play Filtered</span>
+            </button>
+            <button id="btn-play-pause" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 opacity-50 transition-all" disabled>
+              ⏸ Pause
+            </button>
+
+            <div class="h-4 w-px bg-slate-700 mx-1"></div>
+
+            <button id="btn-zoom-in" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 font-mono text-xs">🔍 +</button>
+            <button id="btn-zoom-out" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded text-slate-300 font-mono text-xs">🔍 -</button>
+            <button id="btn-quick-noise" class="px-2.5 py-1 bg-amber-950/80 hover:bg-amber-900 text-amber-300 border border-amber-700 rounded font-semibold text-[11px]">
+              + Inject Noise
+            </button>
+            <button id="btn-quick-contact-loss" class="px-2.5 py-1 bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-700 rounded font-semibold text-[11px]">
+              Simulate Contact Loss
+            </button>
+          </div>
+        </div>
+
+        <!-- Waveform 1: Raw Signal -->
+        <div class="space-y-1">
+          <canvas id="canvas-raw" class="w-full h-32 rounded-lg bg-[#090d16] block cursor-crosshair"></canvas>
+        </div>
+
+        <!-- Waveform 2: Filtered Bandpass Signal with Burst Overlays -->
+        <div class="space-y-1">
+          <canvas id="canvas-filtered" class="w-full h-40 rounded-lg bg-[#090d16] block cursor-crosshair"></canvas>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+            <span>200-1000 Hz proposed simulation band (not a proven clinical band)</span>
+            <span>Bursts highlighted in translucent cyan with duration & energy tags</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TRENDS ==================== -->
+    <section id="tab-trends" class="tab-content hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white tracking-wide">Post-Operative Motility Trend History</h2>
+            <p class="text-xs text-slate-400">Discrete acquisition windows (2 min listen / 8 min sleep). Never a continuous interpolated line.</p>
+          </div>
+
+          <div class="flex items-center gap-3 text-xs">
+            <div class="flex items-center gap-1.5">
+              <label class="text-slate-400">Time Range:</label>
+              <select id="trend-range-select" class="bg-slate-800 border border-slate-700 text-slate-200 rounded px-2 py-1 text-xs">
+                <option value="6">Past 6 Hours</option>
+                <option value="12">Past 12 Hours</option>
+                <option value="24" selected>Past 24 Hours</option>
+                <option value="120">Past 5 Days (120h)</option>
+              </select>
+            </div>
+
+            <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+              <input type="checkbox" id="trend-overlay-burst" checked class="accent-teal-500">
+              <span>Burst Rate</span>
+            </label>
+            <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+              <input type="checkbox" id="trend-overlay-signal" class="accent-teal-500">
+              <span>Signal Quality</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="relative">
+          <canvas id="canvas-trend" class="w-full h-72 rounded-lg bg-[#090d16] block cursor-pointer"></canvas>
+          <div id="trend-popover" class="hidden absolute z-30 pointer-events-none"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between text-xs text-slate-400 border-t border-slate-800/80 pt-2">
+          <div class="flex items-center gap-4">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-teal-400"></span> Active (≥25)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Low Activity (<25)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 bg-blue-400"></span> Burst Rate</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border border-slate-400"></span> Model-Generated History</span>
+          </div>
+          <span class="italic text-[11px] text-slate-500">Tap or click any dot to inspect acquisition window details</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: ALERTS ==================== -->
+    <section id="tab-alerts" class="tab-content hidden space-y-4">
+      <div class="space-y-4">
+        <div class="border-b border-slate-800 pb-2">
+          <h2 class="text-base font-bold text-white tracking-wide">Acoustic Motility Alert Engine</h2>
+          <p class="text-xs text-slate-400">
+            Triggers when Activity Index &lt; 25 for 3 consecutive VALID windows. Clears when index &gt; 35 for 2 valid windows.
+          </p>
+        </div>
+
+        <!-- Active Alerts Section -->
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Active Notifications</h3>
+          <div id="alerts-active-list" class="space-y-2">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Alert History Section -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Alert Audit History</h3>
+          <div id="alerts-history-list" class="overflow-x-auto">
+            <!-- Dynamically populated table -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SIMULATOR CONSOLE ==================== -->
+    <section id="tab-simulator" class="tab-content hidden space-y-4">
+
+      <!-- SIGNAL CHAIN DIAGRAM -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-teal-400">Live Acoustic Signal Chain Pipeline</h2>
+          <span class="text-[11px] text-slate-500 font-mono">End-to-End Synthetic Processing Flow</span>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-5 lg:grid-cols-9 gap-1.5 text-[11px] font-mono text-center">
+          <div class="signal-stage p-2 rounded bg-slate-800 text-slate-300 border border-slate-700 transition-all duration-300" data-stage="event">
+            1. Synthetic Event
+          </div>
+          <div class="signal-stage p-2 rounded bg-slate-800 text-slate-300 border border-slate-700 transition-all duration-300" data-stage="contact">
+            2. Abdominal Skin
+          </div>
+          <div class="signal-stage p-2 rounded bg-slate-800 text-slate-300 border border-slate-700 transition-all duration-300" data-stage="piezo">
+            3. Piezo Disc
+          </div>
+          <div class="signal-stage p-2 rounded bg-slate-800 text-slate-300 border border-slate-700 transition-all duration-300" data-stage="frontend">
+            4. Front End Gain
+          </div>
+          <div class="signal-stage p-2 rounded bg-slate-800 text-slate-300 border border-slate-700 transition-all duration-300" data-stage="adc">
+            5. 12-bit ADC 8kHz
+          </div>
+          <div class="signal-stage p-2 rounded bg-slate-800 text-slate-300 border border-slate-700 transition-all duration-300" data-stage="filter">
+            6. 200-1000Hz BPF
+          </div>
+          <div class="signal-stage p-2 rounded bg-slate-800 text-slate-300 border border-slate-700 transition-all duration-300" data-stage="detector">
+            7. Burst Detector
+          </div>
+          <div class="signal-stage p-2 rounded bg-slate-800 text-slate-300 border border-slate-700 transition-all duration-300" data-stage="index">
+            8. Activity Index
+          </div>
+          <div class="signal-stage p-2 rounded bg-slate-800 text-slate-300 border border-slate-700 transition-all duration-300" data-stage="ble">
+            9. Virtual BLE
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+        <!-- COLUMN 1: SCENARIOS & ENGINE CONTROLS -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-teal-400">Clinical Scenarios</h3>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button class="btn-scenario p-2.5 rounded-lg bg-teal-950/80 hover:bg-teal-900 text-teal-300 border border-teal-700 text-left font-semibold" data-scenario="normal">
+              Normal / Active
+              <div class="text-[10px] text-slate-400 font-normal">~6 bpm • Index 55-80</div>
+            </button>
+            <button class="btn-scenario p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-left font-semibold" data-scenario="post_op">
+              Post-op Recovery
+              <div class="text-[10px] text-slate-400 font-normal">1 to 7 bpm over 72h</div>
+            </button>
+            <button class="btn-scenario p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-left font-semibold" data-scenario="low_activity">
+              Low Activity
+              <div class="text-[10px] text-slate-400 font-normal">~0.5 bpm • Index &lt; 25</div>
+            </button>
+            <button class="btn-scenario p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-left font-semibold" data-scenario="noisy_ward">
+              Noisy Ward
+              <div class="text-[10px] text-slate-400 font-normal">70% noise + pump + talk</div>
+            </button>
+          </div>
+
+          <!-- Execution Speed & Step Buttons -->
+          <div class="pt-2 border-t border-slate-800 space-y-2">
+            <div class="text-xs font-semibold text-slate-300">Simulation Controls</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-step-1" class="py-1.5 px-3 rounded bg-teal-600 hover:bg-teal-500 text-slate-950 font-bold text-xs">
+                Step 1 Window
+              </button>
+              <button id="btn-step-3" class="py-1.5 px-3 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs">
+                Step 3 Windows
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between text-xs pt-1">
+              <span class="text-slate-400">Speed Mode:</span>
+              <div class="flex items-center gap-1">
+                <button id="btn-speed-demo" class="px-2 py-0.5 rounded bg-teal-900 text-teal-300 text-xs font-semibold">Demo (20s)</button>
+                <button id="btn-speed-fast" class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-xs">Fast (3s)</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">Window Length:</span>
+              <select id="select-window-sec" class="bg-slate-800 border border-slate-700 rounded px-2 py-0.5 text-xs text-slate-200">
+                <option value="20" selected>20 s (Demo Mode)</option>
+                <option value="120">120 s (Clinical Mode)</option>
+              </select>
+            </div>
+
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">PRNG Seed:</span>
+              <input type="number" id="input-seed" value="42" class="w-20 bg-slate-800 border border-slate-700 rounded px-2 py-0.5 text-xs text-slate-200 font-mono text-right">
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMN 2: PARAMETER SLIDERS & INTERFERENCE -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-teal-400">Acoustic & Sensor Parameters</h3>
+
+          <div class="space-y-2 text-xs">
+            <div>
+              <div class="flex justify-between text-slate-300 mb-1">
+                <span>Burst Rate</span>
+                <span id="lbl-burst-rate" class="font-mono text-teal-300">6.0 bpm</span>
+              </div>
+              <input type="range" id="slider-burst-rate" min="0" max="12" step="0.5" value="6" class="w-full accent-teal-500">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-slate-300 mb-1">
+                <span>Environmental Noise</span>
+                <span id="lbl-noise" class="font-mono text-teal-300">12%</span>
+              </div>
+              <input type="range" id="slider-noise" min="0" max="100" step="1" value="12" class="w-full accent-teal-500">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-slate-300 mb-1">
+                <span>Contact Quality</span>
+                <span id="lbl-contact" class="font-mono text-teal-300">95%</span>
+              </div>
+              <input type="range" id="slider-contact" min="0" max="100" step="1" value="95" class="w-full accent-teal-500">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-slate-300 mb-1">
+                <span>Sensor Front End Gain</span>
+                <span id="lbl-gain" class="font-mono text-teal-300">+20 dB</span>
+              </div>
+              <input type="range" id="slider-gain" min="8" max="32" step="1" value="20" class="w-full accent-teal-500">
+            </div>
+          </div>
+
+          <!-- Interference Toggles -->
+          <div class="pt-2 border-t border-slate-800 space-y-1.5 text-xs">
+            <div class="text-slate-400 font-medium">Interference Sources:</div>
+            <div class="grid grid-cols-2 gap-2 text-slate-300">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="chk-speech" class="accent-teal-500">
+                <span>Speech (100-3kHz)</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="chk-pump" class="accent-teal-500">
+                <span>Pump Hum (120Hz)</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="chk-motion" class="accent-teal-500">
+                <span>Motion Artifact</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="chk-drain" class="accent-amber-500">
+                <span>Accelerate Drain</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMN 3: HARDWARE, BLE, & GROUND TRUTH CHECK -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-teal-400">Device Hardware & BLE</h3>
+
+          <!-- Disconnect / Reconnect / Battery -->
+          <div class="space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <button id="btn-toggle-ble" class="py-1 px-3 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold">
+                Disconnect Virtual BLE
+              </button>
+              <button id="btn-force-low-bat" class="py-1 px-3 rounded bg-amber-950 hover:bg-amber-900 text-amber-300 border border-amber-700 font-semibold">
+                Force Low Battery
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">Packet Loss Rate:</span>
+              <select id="select-loss" class="bg-slate-800 border border-slate-700 text-slate-200 rounded px-2 py-0.5 text-xs">
+                <option value="0" selected>0% (Ideal)</option>
+                <option value="2">2% (Typical)</option>
+                <option value="5">5% (High)</option>
+                <option value="15">15% (Lossy)</option>
+              </select>
+            </div>
+
+            <!-- Ground Truth Verification Box -->
+            <div class="pt-2 border-t border-slate-800 space-y-1">
+              <div class="text-[11px] text-slate-400 font-medium">Detection check against synthetic ground truth:</div>
+              <div id="sim-gt-metrics">
+                <!-- Dynamically populated -->
+              </div>
+              <div class="text-[9px] text-slate-500 italic">Internal test, not medical accuracy.</div>
+            </div>
+
+            <!-- Recent Telemetry Packets -->
+            <div class="pt-2 border-t border-slate-800 space-y-1">
+              <div class="text-[11px] text-slate-400 font-medium">Virtual BLE Packet Stream (Last 10):</div>
+              <div id="sim-packet-log" class="max-h-24 overflow-y-auto">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- WHAT IS REAL / SIMULATED / FUTURE PANEL -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 text-xs space-y-2">
+        <h3 class="font-bold text-white text-sm">System Fidelity Architecture</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="bg-slate-950/60 p-3 rounded-lg border border-teal-500/30 space-y-1">
+            <div class="font-bold text-teal-400">REAL (Running in Browser)</div>
+            <p class="text-slate-300 text-[11px]">
+              Full DSP audio pipeline, 4th-order Butterworth biquad filter, Goertzel spectral analyzer, energy-rhythm scoring engine, BLE packet loss state machine, Web Audio synthesis, and alert hysteresis logic.
+            </p>
+          </div>
+          <div class="bg-slate-950/60 p-3 rounded-lg border border-amber-500/30 space-y-1">
+            <div class="font-bold text-amber-400">SIMULATED (Synthetically Modeled)</div>
+            <p class="text-slate-300 text-[11px]">
+              Peritoneal acoustic bowel sounds, body vibration, hospital ward interference, abdominal skin acoustic impedance, wearable pod hardware, battery mAh drain curve, and patient post-op recovery timeline.
+            </p>
+          </div>
+          <div class="bg-slate-950/60 p-3 rounded-lg border border-purple-500/30 space-y-1">
+            <div class="font-bold text-purple-400">FUTURE (Concept Scalability)</div>
+            <p class="text-slate-300 text-[11px]">
+              Physical piezo contact microphone hardware, ISO 13485 clinical trials, FDA 510(k) clearance, hospital HL7/FHIR EHR integration, and multi-quadrant acoustic localization.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: POD 3D & PLACEMENT ==================== -->
+    <section id="tab-pod" class="tab-content hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+        <!-- 3D Pod Explorer -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-white tracking-wide">3D Wearable Pod Architecture</h2>
+              <p class="text-xs text-slate-400">40 mm diameter × 9 mm height physical form factor</p>
+            </div>
+            <div class="flex items-center gap-1 text-xs">
+              <button class="btn-pod-view px-2.5 py-1 rounded bg-teal-900 text-teal-300 font-semibold" data-mode="device">Device</button>
+              <button class="btn-pod-view px-2.5 py-1 rounded bg-slate-800 text-slate-400" data-mode="exploded">Exploded</button>
+              <button class="btn-pod-view px-2.5 py-1 rounded bg-slate-800 text-slate-400" data-mode="patient">On Patient</button>
+            </div>
+          </div>
+
+          <div id="pod-3d-container" class="w-full h-80 rounded-lg bg-[#090d16] flex items-center justify-center relative overflow-hidden">
+            <!-- Three.js or SVG Fallback injected here -->
+          </div>
+
+          <!-- Layer Inspector Explanation -->
+          <div id="pod-layer-info" class="p-3 bg-slate-950/80 rounded-lg border border-slate-800 text-xs space-y-1">
+            <div class="font-bold text-teal-300">Piezo Contact Acoustic Sensor</div>
+            <p class="text-slate-300">Converts simulated abdominal-wall vibration into an electrical-equivalent waveform (200-1000 Hz proposed simulation band).</p>
+          </div>
+        </div>
+
+        <!-- 2D Abdomen Placement Canvas -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-white tracking-wide">Abdominal Placement Validator</h2>
+            <p class="text-xs text-slate-400">Drag pod to test placement coupling beside surgical incision dressing</p>
+          </div>
+
+          <div class="relative bg-[#090d16] rounded-lg p-2 flex items-center justify-center">
+            <!-- 2D SVG Abdomen Silhouette -->
+            <svg id="svg-placement" viewBox="0 0 480 400" class="w-full h-80 select-none">
+              <!-- Abdomen Outline -->
+              <path d="M 120 40 Q 240 20 360 40 Q 430 150 420 280 Q 400 370 240 370 Q 80 370 60 280 Q 50 150 120 40 Z" fill="#131c31" stroke="#334155" stroke-width="2" />
+
+              <!-- Costal Margin Rib Cage guidelines -->
+              <path d="M 150 80 Q 240 120 330 80" fill="none" stroke="#1e293b" stroke-width="2" stroke-dasharray="4,4" />
+              <!-- Inguinal Ligament lines -->
+              <path d="M 100 320 Q 180 350 240 360" fill="none" stroke="#1e293b" stroke-width="2" />
+              <path d="M 380 320 Q 300 350 240 360" fill="none" stroke="#1e293b" stroke-width="2" />
+
+              <!-- Belly Button (Umbilicus) -->
+              <circle cx="240" cy="220" r="5" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
+
+              <!-- Quadrant Grid Guidelines (Subtle) -->
+              <line x1="240" y1="40" x2="240" y2="360" stroke="#1e293b" stroke-width="1" stroke-dasharray="2,4" />
+              <line x1="80" y1="220" x2="400" y2="220" stroke="#1e293b" stroke-width="1" stroke-dasharray="2,4" />
+
+              <!-- Surgical Laparotomy Incision & Dressing Patch -->
+              <g id="surgical-dressing">
+                <rect x="200" y="145" width="80" height="65" rx="6" fill="#475569" fill-opacity="0.6" stroke="#94a3b8" stroke-width="1.5" />
+                <!-- Sterile gauze pattern -->
+                <line x1="240" y1="150" x2="240" y2="205" stroke="#ef4444" stroke-width="2" />
+                <text x="240" y="180" fill="#f8fafc" font-size="9" font-family="sans-serif" text-anchor="middle" font-weight="bold">SURGICAL DRESSING</text>
+              </g>
+
+              <!-- Quadrant Labels -->
+              <text x="160" y="140" fill="#475569" font-size="10" font-family="sans-serif" text-anchor="middle">LUQ</text>
+              <text x="320" y="140" fill="#475569" font-size="10" font-family="sans-serif" text-anchor="middle">RUQ</text>
+              <text x="160" y="280" fill="#475569" font-size="10" font-family="sans-serif" text-anchor="middle">LLQ</text>
+              <text x="320" y="280" fill="#2dd4bf" font-size="10" font-family="sans-serif" text-anchor="middle" font-weight="bold">RLQ (Target)</text>
+
+              <!-- Draggable Pod SVG Disc -->
+              <g id="placement-pod" class="cursor-grab active:cursor-grabbing" transform="translate(290, 260)">
+                <circle cx="0" cy="0" r="24" fill="#0f766e" stroke="#10b981" stroke-width="3" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.5))" />
+                <circle cx="0" cy="0" r="14" fill="#134e4a" />
+                <circle cx="0" cy="0" r="4" fill="#2dd4bf" />
+                <text x="0" y="32" fill="#2dd4bf" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">PERISTAL POD</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Placement Status Banner -->
+          <div id="placement-status">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== TAB 7: REPORT ==================== -->
+    <section id="tab-report" class="tab-content hidden space-y-4">
+      <div class="bg-white text-slate-900 p-8 rounded-xl shadow-2xl max-w-4xl mx-auto space-y-6">
+
+        <!-- Report Header -->
+        <div class="flex items-center justify-between border-b-2 border-slate-900 pb-4">
+          <div>
+            <div class="text-2xl font-black tracking-tight text-slate-900">PERISTAL ACOUSTIC SURVEILLANCE REPORT</div>
+            <div class="text-xs text-slate-600 font-mono">Post-Operative Simulated Motility Recovery Summary</div>
+          </div>
+          <div class="text-right">
+            <button onclick="window.print()" class="no-print px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded font-bold text-xs shadow">
+              🖨️ Print / Save PDF
+            </button>
+            <div class="text-xs text-slate-500 font-mono mt-1">Generated: POH 36:20</div>
+          </div>
+        </div>
+
+        <!-- Mandatory Disclaimer Notice in Report -->
+        <div class="p-3 bg-amber-50 border border-amber-300 rounded text-xs text-amber-900 font-medium">
+          SIMULATION MODE: all waveforms, sounds, scores, alerts and patient states are synthetically generated for concept demonstration. They are not medical measurements, diagnostic outputs, or clinically validated thresholds.
+        </div>
+
+        <!-- Patient Demographics -->
+        <div class="grid grid-cols-4 gap-4 text-xs font-mono border-b border-slate-200 pb-4">
+          <div>
+            <div class="text-slate-500">Patient ID</div>
+            <div class="font-bold text-slate-900 text-sm">DEMO-004</div>
+          </div>
+          <div>
+            <div class="text-slate-500">Location</div>
+            <div class="font-bold text-slate-900">Bed 12 (Ward 4B)</div>
+          </div>
+          <div>
+            <div class="text-slate-500">Monitoring Band</div>
+            <div class="font-bold text-slate-900">200-1000 Hz proposed</div>
+          </div>
+          <div>
+            <div class="text-slate-500">Record Classification</div>
+            <div class="font-bold text-teal-700">SYNTHETIC: true</div>
+          </div>
+        </div>
+
+        <!-- Clinical Pattern Summary -->
+        <div class="space-y-2">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800">Demonstrated Acoustic Pattern</h3>
+          <div class="p-4 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-base text-slate-900">Pattern demonstrated: sustained low simulated acoustic activity</span>
+              <span class="px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 text-xs font-bold">ATTENTION</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Automated acoustic surveillance logged consecutive acquisition windows with synthetic Activity Index &lt; 25. Signal coupling verified intact (contact 95%, signal quality 92%). No diagnosis is implied or rendered; this synthetic report illustrates how automated objective motility tracking could assist surgical teams in post-operative recovery monitoring.
+            </p>
+          </div>
+        </div>
+
+        <!-- Metrics Table -->
+        <div class="space-y-2">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800">Acoustic Acquisition Metrics</h3>
+          <table class="w-full text-xs text-left border border-slate-200 rounded">
+            <thead class="bg-slate-100 text-slate-700 border-b border-slate-200 font-semibold">
+              <tr>
+                <th class="p-2">Metric</th>
+                <th class="p-2">Observed Value</th>
+                <th class="p-2">Demonstration Range</th>
+                <th class="p-2">Signal Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 font-mono">
+              <tr>
+                <td class="p-2 font-sans font-medium">Activity Index</td>
+                <td class="p-2 font-bold text-slate-900">68</td>
+                <td class="p-2 text-slate-500">0 - 100 (demo threshold 25)</td>
+                <td class="p-2 text-teal-700">Valid</td>
+              </tr>
+              <tr>
+                <td class="p-2 font-sans font-medium">Burst Rate</td>
+                <td class="p-2 font-bold text-slate-900">5.8 bpm</td>
+                <td class="p-2 text-slate-500">Normal ~6 bpm</td>
+                <td class="p-2 text-teal-700">Active</td>
+              </tr>
+              <tr>
+                <td class="p-2 font-sans font-medium">Rhythm Regularity</td>
+                <td class="p-2 font-bold text-slate-900">74 / 100</td>
+                <td class="p-2 text-slate-500">1 - CV(IBI)</td>
+                <td class="p-2 text-teal-700">Uniform</td>
+              </tr>
+              <tr>
+                <td class="p-2 font-sans font-medium">Contact Quality</td>
+                <td class="p-2 font-bold text-slate-900">95%</td>
+                <td class="p-2 text-slate-500">&ge; 60% Valid</td>
+                <td class="p-2 text-teal-700">Optimal</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Hardware & Connectivity Details -->
+        <div class="grid grid-cols-2 gap-4 text-xs font-mono bg-slate-50 p-4 rounded-lg border border-slate-200">
+          <div>
+            <div class="font-bold text-slate-800 font-sans mb-1">Hardware Health</div>
+            <div>Pod Serial: P-0042 (Rev 1.0)</div>
+            <div>Battery: 94% (211.5 / 225 mAh)</div>
+            <div>Estimated Remaining: 14.1 Days</div>
+          </div>
+          <div>
+            <div class="font-bold text-slate-800 font-sans mb-1">Virtual Connectivity</div>
+            <div>Virtual BLE Link: 100% Delivered</div>
+            <div>Downtime: 0 min (0 packets lost)</div>
+            <div>Local Flash Buffer: 0 / 144 Windows</div>
+          </div>
+        </div>
+
+        <!-- Footer Signoff -->
+        <div class="text-[11px] text-slate-500 border-t border-slate-200 pt-3 flex justify-between">
+          <div>Concept by Team Shreenidhi. Code written with AI assistance (Google Antigravity / Gemini).</div>
+          <div>Synthetic prototype demonstration only.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- GLOBAL FOOTER -->
+  <footer class="no-print bg-[#0d1527] border-t border-slate-800 text-slate-400 text-xs px-4 py-3 flex flex-wrap items-center justify-between gap-3 mt-auto">
+    <div class="flex items-center gap-2">
+      <span class="font-semibold text-slate-200">Peristal Virtual Prototype v1</span>
+      <span>•</span>
+      <span>Conrad Challenge Concept Demonstration</span>
+    </div>
+    <div class="text-[11px] text-slate-400">
+      Concept by Team Shreenidhi. Code written with AI assistance (Google Antigravity / Gemini).
+    </div>
+  </footer>
+
+  <!-- SCRIPT LOADING IN FIXED CLASSIC ORDER -->
+  <script src="js/rng.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/dsp.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/device.js"></script>
+  <script src="js/alerts.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/pod3d.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- UI EVENT BINDINGS -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      // 1. Initialize Main App
+      window.Peristal.App.init();
+
+      // 2. Wire Tab Navigation
+      var navBtns = document.querySelectorAll(".nav-tab-btn");
+      for (var i = 0; i < navBtns.length; i++) {
+        navBtns[i].addEventListener("click", function() {
+          var targetTab = this.getAttribute("data-tab");
+          window.Peristal.UI.setTab(targetTab);
+        });
+      }
+
+      // Open Patient buttons from Ward view
+      var openBtns = document.querySelectorAll(".btn-open-patient");
+      for (var o = 0; o < openBtns.length; o++) {
+        openBtns[o].addEventListener("click", function() {
+          window.Peristal.UI.setTab("monitor");
+        });
+      }
+
+      // Ward filter buttons
+      var filterBtns = document.querySelectorAll(".ward-filter-btn");
+      for (var f = 0; f < filterBtns.length; f++) {
+        filterBtns[f].addEventListener("click", function() {
+          for (var b = 0; b < filterBtns.length; b++) {
+            filterBtns[b].classList.remove("bg-teal-950", "text-teal-300", "border-teal-600/60", "font-semibold");
+            filterBtns[b].classList.add("bg-slate-900", "text-slate-300", "border-slate-800");
+          }
+          this.classList.add("bg-teal-950", "text-teal-300", "border-teal-600/60", "font-semibold");
+          this.classList.remove("bg-slate-900", "text-slate-300", "border-slate-800");
+
+          var filter = this.getAttribute("data-filter");
+          var cards = document.querySelectorAll(".ward-card");
+          for (var c = 0; c < cards.length; c++) {
+            var status = cards[c].getAttribute("data-status");
+            if (filter === "all" || status === filter || (filter === "normal" && status === "recovering")) {
+              cards[c].classList.remove("hidden");
+            } else {
+              cards[c].classList.add("hidden");
+            }
+          }
+        });
+      }
+
+      // 3. Audio Buttons
+      var btnPlayRaw = document.getElementById("btn-play-raw");
+      var btnPlayFilt = document.getElementById("btn-play-filt");
+      var btnPause = document.getElementById("btn-play-pause");
+
+      if (btnPlayRaw) {
+        btnPlayRaw.addEventListener("click", function() {
+          window.Peristal.Audio.play(window.Peristal.App.getCurrentRawSamples(), "raw");
+        });
+      }
+      if (btnPlayFilt) {
+        btnPlayFilt.addEventListener("click", function() {
+          window.Peristal.Audio.play(window.Peristal.App.getCurrentFilteredSamples(), "filtered");
+        });
+      }
+      if (btnPause) {
+        btnPause.addEventListener("click", function() {
+          window.Peristal.Audio.stop();
+        });
+      }
+
+      // Waveform Zoom & Quick Action Buttons
+      var zoomIn = document.getElementById("btn-zoom-in");
+      var zoomOut = document.getElementById("btn-zoom-out");
+      var currentZoom = 1.0;
+      if (zoomIn) {
+        zoomIn.addEventListener("click", function() {
+          currentZoom = Math.min(4.0, currentZoom * 1.5);
+          window.Peristal.App.setWaveformZoom(currentZoom);
+        });
+      }
+      if (zoomOut) {
+        zoomOut.addEventListener("click", function() {
+          currentZoom = Math.max(1.0, currentZoom / 1.5);
+          window.Peristal.App.setWaveformZoom(currentZoom);
+        });
+      }
+
+      var qNoise = document.getElementById("btn-quick-noise");
+      if (qNoise) {
+        qNoise.addEventListener("click", function() {
+          var s = window.Peristal.App.getSettings();
+          s.noiseLevel = s.noiseLevel > 50 ? 10 : 70;
+          document.getElementById("slider-noise").value = s.noiseLevel;
+          document.getElementById("lbl-noise").textContent = s.noiseLevel + "%";
+          window.Peristal.App.processSingleWindow(true);
+        });
+      }
+
+      var qContact = document.getElementById("btn-quick-contact-loss");
+      if (qContact) {
+        qContact.addEventListener("click", function() {
+          var s = window.Peristal.App.getSettings();
+          s.contactQuality = s.contactQuality < 40 ? 95 : 20;
+          document.getElementById("slider-contact").value = s.contactQuality;
+          document.getElementById("lbl-contact").textContent = s.contactQuality + "%";
+          window.Peristal.App.processSingleWindow(true);
+        });
+      }
+
+      // 4. Simulator Console Sliders & Toggles
+      var sRate = document.getElementById("slider-burst-rate");
+      var lRate = document.getElementById("lbl-burst-rate");
+      if (sRate) {
+        sRate.addEventListener("input", function() {
+          var val = parseFloat(this.value);
+          lRate.textContent = val.toFixed(1) + " bpm";
+          window.Peristal.App.getSettings().burstRateBpm = val;
+        });
+        sRate.addEventListener("change", function() {
+          window.Peristal.App.processSingleWindow(true);
+        });
+      }
+
+      var sNoise = document.getElementById("slider-noise");
+      var lNoise = document.getElementById("lbl-noise");
+      if (sNoise) {
+        sNoise.addEventListener("input", function() {
+          var val = parseInt(this.value, 10);
+          lNoise.textContent = val + "%";
+          window.Peristal.App.getSettings().noiseLevel = val;
+        });
+        sNoise.addEventListener("change", function() {
+          window.Peristal.App.processSingleWindow(true);
+        });
+      }
+
+      var sContact = document.getElementById("slider-contact");
+      var lContact = document.getElementById("lbl-contact");
+      if (sContact) {
+        sContact.addEventListener("input", function() {
+          var val = parseInt(this.value, 10);
+          lContact.textContent = val + "%";
+          window.Peristal.App.getSettings().contactQuality = val;
+        });
+        sContact.addEventListener("change", function() {
+          window.Peristal.App.processSingleWindow(true);
+        });
+      }
+
+      var sGain = document.getElementById("slider-gain");
+      var lGain = document.getElementById("lbl-gain");
+      if (sGain) {
+        sGain.addEventListener("input", function() {
+          var val = parseInt(this.value, 10);
+          lGain.textContent = "+" + val + " dB";
+          window.Peristal.App.getSettings().gainDb = val;
+        });
+        sGain.addEventListener("change", function() {
+          window.Peristal.App.processSingleWindow(true);
+        });
+      }
+
+      // Checkboxes
+      var chkSpeech = document.getElementById("chk-speech");
+      if (chkSpeech) chkSpeech.addEventListener("change", function() {
+        window.Peristal.App.getSettings().enableSpeech = this.checked;
+        window.Peristal.App.processSingleWindow(true);
+      });
+      var chkPump = document.getElementById("chk-pump");
+      if (chkPump) chkPump.addEventListener("change", function() {
+        window.Peristal.App.getSettings().enablePump = this.checked;
+        window.Peristal.App.processSingleWindow(true);
+      });
+      var chkMotion = document.getElementById("chk-motion");
+      if (chkMotion) chkMotion.addEventListener("change", function() {
+        window.Peristal.App.getSettings().enableMotion = this.checked;
+        window.Peristal.App.processSingleWindow(true);
+      });
+      var chkDrain = document.getElementById("chk-drain");
+      if (chkDrain) chkDrain.addEventListener("change", function() {
+        window.Peristal.App.getDevice().state.accelerateDrain = this.checked;
+      });
+
+      // Scenario Presets
+      var scnBtns = document.querySelectorAll(".btn-scenario");
+      for (var s = 0; s < scnBtns.length; s++) {
+        scnBtns[s].addEventListener("click", function() {
+          for (var b = 0; b < scnBtns.length; b++) {
+            scnBtns[b].classList.remove("bg-teal-950/80", "text-teal-300", "border-teal-700");
+            scnBtns[b].classList.add("bg-slate-800", "text-slate-200", "border-slate-700");
+          }
+          this.classList.add("bg-teal-950/80", "text-teal-300", "border-teal-700");
+          this.classList.remove("bg-slate-800", "text-slate-200", "border-slate-700");
+          var scnId = this.getAttribute("data-scenario");
+          window.Peristal.App.applyScenario(scnId);
+        });
+      }
+
+      // Step Buttons
+      var btnStep1 = document.getElementById("btn-step-1");
+      if (btnStep1) btnStep1.addEventListener("click", function() { window.Peristal.App.stepOneWindow(); });
+      var btnStep3 = document.getElementById("btn-step-3");
+      if (btnStep3) btnStep3.addEventListener("click", function() { window.Peristal.App.stepThreeWindows(); });
+
+      // Disconnect / Reconnect Virtual BLE
+      var btnBle = document.getElementById("btn-toggle-ble");
+      if (btnBle) {
+        btnBle.addEventListener("click", function() {
+          var dev = window.Peristal.App.getDevice();
+          if (dev.state.isConnected) {
+            dev.disconnect();
+            this.textContent = "Reconnect & Sync BLE";
+            this.className = "py-1 px-3 rounded bg-teal-950 hover:bg-teal-900 text-teal-300 border border-teal-600 font-semibold";
+          } else {
+            this.textContent = "Syncing...";
+            dev.reconnect(null, function() {
+              btnBle.textContent = "Disconnect Virtual BLE";
+              btnBle.className = "py-1 px-3 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold";
+              window.Peristal.App.refreshWaveforms();
+              window.Peristal.App.refreshTrends();
+            });
+          }
+        });
+      }
+
+      // Force Low Battery
+      var btnForceBat = document.getElementById("btn-force-low-bat");
+      if (btnForceBat) {
+        btnForceBat.addEventListener("click", function() {
+          var dev = window.Peristal.App.getDevice();
+          if (dev.state.batteryPct > 20) {
+            dev.state.batteryOverride = 18;
+          } else if (dev.state.batteryPct > 10) {
+            dev.state.batteryOverride = 8;
+          } else {
+            dev.state.batteryOverride = null;
+            dev.state.batteryMahRemaining = window.Peristal.Device.NOMINAL_BATTERY_MAH * 0.94;
+          }
+          dev.updateBatteryDrain();
+          window.Peristal.UI.updateStatusStrip(dev, window.Peristal.App.getCurrentScoreData());
+        });
+      }
+
+      // Reset Demo Buttons
+      var resetBtn = document.getElementById("btn-quick-reset");
+      if (resetBtn) resetBtn.addEventListener("click", function() { window.Peristal.App.resetDemo(); });
+
+      // 5. Initialize 3D Pod & 2D Placement
+      var podContainer = document.getElementById("pod-3d-container");
+      var podInfo = document.getElementById("pod-layer-info");
+      window.Peristal.Pod3D.init3DPod(podContainer, function(layer) {
+        if (podInfo && layer) {
+          podInfo.innerHTML = '<div class="font-bold text-teal-300">' + layer.name + '</div>' +
+            '<p class="text-slate-300">' + layer.desc + '</p>';
+        }
+      });
+
+      var viewBtns = document.querySelectorAll(".btn-pod-view");
+      for (var v = 0; v < viewBtns.length; v++) {
+        viewBtns[v].addEventListener("click", function() {
+          for (var b = 0; b < viewBtns.length; b++) {
+            viewBtns[b].classList.remove("bg-teal-900", "text-teal-300", "font-semibold");
+            viewBtns[b].classList.add("bg-slate-800", "text-slate-400");
+          }
+          this.classList.add("bg-teal-900", "text-teal-300", "font-semibold");
+          this.classList.remove("bg-slate-800", "text-slate-400");
+          var mode = this.getAttribute("data-mode");
+          window.Peristal.Pod3D.setViewMode(mode);
+        });
+      }
+
+      // 2D Placement
+      var svgPlacement = document.getElementById("svg-placement");
+      var placementStatus = document.getElementById("placement-status");
+      window.Peristal.Pod3D.initPlacementTool(svgPlacement, placementStatus);
+
+      // Trend Overlays
+      var trendRange = document.getElementById("trend-range-select");
+      if (trendRange) trendRange.addEventListener("change", function() { window.Peristal.App.refreshTrends(); });
+      var tBurst = document.getElementById("trend-overlay-burst");
+      if (tBurst) tBurst.addEventListener("change", function() { window.Peristal.App.refreshTrends(); });
+      var tSignal = document.getElementById("trend-overlay-signal");
+      if (tSignal) tSignal.addEventListener("change", function() { window.Peristal.App.refreshTrends(); });
+    });
+  </script>
+</body>
+</html>

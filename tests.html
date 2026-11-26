@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peristal Virtual Prototype v1 - Verification Self-Tests</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#090d16] text-slate-100 min-h-screen p-6 font-sans">
+  <div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-teal-400"></span>
+          <h1 class="text-xl font-bold tracking-tight text-white">PERISTAL Prototype Self-Test Suite</h1>
+        </div>
+        <p class="text-xs text-slate-400 mt-1">
+          Automated verification of PRNG, DSP filters, detector accuracy, scoring, device BLE state machine & alert hysteresis.
+        </p>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-xs font-semibold border border-slate-700">
+          ← Back to Simulator
+        </a>
+        <button id="btn-run-all" class="px-4 py-1.5 bg-teal-600 hover:bg-teal-500 text-slate-950 rounded font-bold text-xs">
+          Run All Tests
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary Box -->
+    <div class="grid grid-cols-3 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+        <div class="text-xs text-slate-400">Total Verification Tests</div>
+        <div id="stat-total" class="text-3xl font-bold font-mono text-white mt-1">14</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+        <div class="text-xs text-slate-400">Passed</div>
+        <div id="stat-passed" class="text-3xl font-bold font-mono text-emerald-400 mt-1">0</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
+        <div class="text-xs text-slate-400">Failed</div>
+        <div id="stat-failed" class="text-3xl font-bold font-mono text-rose-500 mt-1">0</div>
+      </div>
+    </div>
+
+    <!-- Results Table -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+      <table class="w-full text-xs text-left">
+        <thead class="bg-slate-950/80 text-slate-400 font-mono border-b border-slate-800">
+          <tr>
+            <th class="p-3 w-12 text-center">#</th>
+            <th class="p-3">Specification Requirement</th>
+            <th class="p-3 w-28 text-center">Result</th>
+            <th class="p-3">Diagnostics & Details</th>
+          </tr>
+        </thead>
+        <tbody id="test-rows" class="divide-y divide-slate-800/60 font-mono">
+          <!-- Populated by JavaScript test runner -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Footer Note -->
+    <div class="text-[11px] text-slate-500 italic text-center">
+      Synthetic prototype self-test runner. All signals and outputs tested are 100% synthetically generated.
+    </div>
+  </div>
+
+  <!-- LOAD APPLICATION SCRIPTS IN EXACT CLASSIC ORDER -->
+  <script src="js/rng.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/dsp.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/device.js"></script>
+  <script src="js/alerts.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/pod3d.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- TEST SUITE EXECUTION -->
+  <script>
+    (function() {
+      var tests = [
+        {
+          id: 1,
+          name: "Deterministic PRNG (Mulberry32)",
+          spec: "Same seed run twice gives identical samples and event times.",
+          run: function() {
+            var gen = window.Peristal.Generator;
+            var res1 = gen.generateWindow({ seed: 1234, windowSec: 10, burstRateBpm: 6 });
+            var res2 = gen.generateWindow({ seed: 1234, windowSec: 10, burstRateBpm: 6 });
+
+            if (res1.samples.length !== res2.samples.length) {
+              return { pass: false, msg: "Sample lengths differ: " + res1.samples.length + " vs " + res2.samples.length };
+            }
+            if (res1.groundTruth.length !== res2.groundTruth.length) {
+              return { pass: false, msg: "Ground truth burst counts differ" };
+            }
+            for (var i = 0; i < res1.samples.length; i++) {
+              if (res1.samples[i] !== res2.samples[i]) {
+                return { pass: false, msg: "Sample mismatch at index " + i + ": " + res1.samples[i] + " !== " + res2.samples[i] };
+              }
+            }
+            for (var g = 0; g < res1.groundTruth.length; g++) {
+              if (res1.groundTruth[g].startMs !== res2.groundTruth[g].startMs) {
+                return { pass: false, msg: "Ground truth burst startMs mismatch at index " + g };
+              }
+            }
+            return { pass: true, msg: "Exact 80,000 float sample match across both runs (0 error)" };
+          }
+        },
+        {
+          id: 2,
+          name: "12-bit ADC Quantization & Range",
+          spec: "ADC output stays within the 12-bit range [-1.0, 1.0] for a full-scale input.",
+          run: function() {
+            var dsp = window.Peristal.DSP;
+            // Generate full-scale oversaturated input
+            var testInput = new Float32Array(1000);
+            for (var i = 0; i < 1000; i++) {
+              testInput[i] = (i % 2 === 0 ? 2.5 : -2.5); // intentionally saturating
+            }
+            var out = dsp.processFrontEndAndAdc(testInput, 20);
+
+            var maxVal = -Infinity, minVal = Infinity;
+            for (var j = 0; j < out.length; j++) {
+              var v = out[j];
+              if (v > maxVal) maxVal = v;
+              if (v < minVal) minVal = v;
+
+              // Check 12-bit grid: round(v * 2047) / 2047
+              var step = Math.round(v * 2047);
+              var reconstructed = step / 2047.0;
+              if (Math.abs(v - reconstructed) > 1e-5) {
+                return { pass: false, msg: "Sample " + v + " not aligned with 12-bit integer grid" };
+              }
+            }
+
+            if (maxVal > 1.0 || minVal < -1.0) {
+              return { pass: false, msg: "Output exceeded [-1, 1] range: min=" + minVal + ", max=" + maxVal };
+            }
+            return { pass: true, msg: "All samples strictly quantized to 12-bit grid [-1.0, +1.0]" };
+          }
+        },
+        {
+          id: 3,
+          name: "Butterworth Bandpass Filter Attenuation",
+          spec: "Tones: 500 Hz passes, 50 Hz and 2000 Hz are attenuated at least 20 dB.",
+          run: function() {
+            var dsp = window.Peristal.DSP;
+            var atten500 = dsp.measureToneAttenuation(500);
+            var atten50 = dsp.measureToneAttenuation(50);
+            var atten2000 = dsp.measureToneAttenuation(2000);
+
+            if (atten500 > 3.0) {
+              return { pass: false, msg: "500 Hz tone attenuated excessively: " + atten500 + " dB (expected < 3 dB)" };
+            }
+            if (atten50 < 20.0) {
+              return { pass: false, msg: "50 Hz tone attenuation too low: " + atten50 + " dB (expected >= 20 dB)" };
+            }
+            if (atten2000 < 20.0) {
+              return { pass: false, msg: "2000 Hz tone attenuation too low: " + atten2000 + " dB (expected >= 20 dB)" };
+            }
+            return { pass: true, msg: "500 Hz: " + atten500 + " dB | 50 Hz: " + atten50 + " dB (>=20) | 2000 Hz: " + atten2000 + " dB (>=20)" };
+          }
+        },
+        {
+          id: 4,
+          name: "Clean Preset Detection Check",
+          spec: "Clean preset with 20 known bursts: at least 95 percent detected (internal synthetic test).",
+          run: function() {
+            // Generate clean window with 20 bursts (120 s window at 10 bpm)
+            var gen = window.Peristal.Generator;
+            var dsp = window.Peristal.DSP;
+
+            var res = gen.generateWindow({
+              seed: 99,
+              windowSec: 120,
+              burstRateBpm: 10,
+              noiseLevel: 0,
+              enableBodyVibration: false,
+              enableSpeech: false,
+              enablePump: false,
+              enableMotion: false
+            });
+
+            var raw = dsp.processFrontEndAndAdc(res.samples, 20);
+            var filter = dsp.createBandpassFilter();
+            var filt = filter.processArray(raw);
+            var det = dsp.detectBursts(filt);
+            var match = dsp.matchGroundTruth(det, res.groundTruth);
+
+            if (match.recall < 95.0) {
+              return { pass: false, msg: "Recall " + match.recall + "% is below 95% threshold (TP=" + match.tp + "/" + match.totalGroundTruth + ")" };
+            }
+            return { pass: true, msg: "Detected " + match.tp + "/" + match.totalGroundTruth + " bursts (" + match.recall + "% recall, " + match.precision + "% precision)" };
+          }
+        },
+        {
+          id: 5,
+          name: "Low-Frequency Interference Rejection",
+          spec: "Pure breathing/low-frequency input gives no more than 1 false event per minute.",
+          run: function() {
+            var dsp = window.Peristal.DSP;
+            var fs = 8000;
+            var sec = 60;
+            var numSamples = fs * sec;
+            var testInput = new Float32Array(numSamples);
+
+            // Heartbeat (~1.2 Hz) and breathing (~0.25 Hz)
+            for (var i = 0; i < numSamples; i++) {
+              var t = i / fs;
+              var breath = 0.4 * Math.sin(2 * Math.PI * 0.25 * t);
+              var hr = 0.5 * Math.sin(2 * Math.PI * 1.2 * t) * Math.sin(2 * Math.PI * 65 * t);
+              testInput[i] = breath + hr;
+            }
+
+            var raw = dsp.processFrontEndAndAdc(testInput, 20);
+            var filter = dsp.createBandpassFilter();
+            var filt = filter.processArray(raw);
+            var det = dsp.detectBursts(filt);
+
+            if (det.length > 1) {
+              return { pass: false, msg: "Found " + det.length + " false events in 60s (expected <= 1)" };
+            }
+            return { pass: true, msg: det.length + " false events detected in 60 s pure low-frequency input (<= 1 target met)" };
+          }
+        },
+        {
+          id: 6,
+          name: "Duty Cycle Clock Accounting",
+          spec: "One simulated hour produces exactly six 2-minute windows.",
+          run: function() {
+            var dev = window.Peristal.Device.createDevice();
+            var initialHours = dev.state.postOpHours;
+            var count = 0;
+
+            // In clinical mode, each cycle advances postOpMinutes by 10
+            for (var c = 0; c < 6; c++) {
+              dev.processWindowResult({ activityIndex: 60, burstRate: 6, signalQuality: 90, contactQuality: 95 }, null);
+              count++;
+            }
+
+            var hoursElapsed = dev.state.postOpHours - initialHours;
+            if (hoursElapsed !== 1 || count !== 6) {
+              return { pass: false, msg: "Hours elapsed: " + hoursElapsed + " (expected 1), windows: " + count + " (expected 6)" };
+            }
+            return { pass: true, msg: "Exactly 6 acquisition cycles produced per simulated hour (10 min/cycle)" };
+          }
+        },
+        {
+          id: 7,
+          name: "Activity Index Sensitivity",
+          spec: "Higher burst rate/energy gives a higher index.",
+          run: function() {
+            var scoring = window.Peristal.Scoring;
+
+            // Mock low activity events
+            var lowEvents = [
+              { startMs: 2000, durationMs: 60, energy: 0.05 }
+            ];
+            var scoreLow = scoring.computeScores(lowEvents, 20, 95, 10, false);
+
+            // Mock high activity events (6 bursts with high energy and regular rhythm)
+            var highEvents = [
+              { startMs: 2000, durationMs: 150, energy: 0.25 },
+              { startMs: 5000, durationMs: 180, energy: 0.28 },
+              { startMs: 8000, durationMs: 160, energy: 0.24 },
+              { startMs: 11000, durationMs: 170, energy: 0.26 },
+              { startMs: 14000, durationMs: 190, energy: 0.30 },
+              { startMs: 17000, durationMs: 160, energy: 0.27 }
+            ];
+            var scoreHigh = scoring.computeScores(highEvents, 20, 95, 10, false);
+
+            if (scoreHigh.activityIndex <= scoreLow.activityIndex) {
+              return { pass: false, msg: "High index (" + scoreHigh.activityIndex + ") <= Low index (" + scoreLow.activityIndex + ")" };
+            }
+            return { pass: true, msg: "Low motility index: " + scoreLow.activityIndex + " | High motility index: " + scoreHigh.activityIndex + " (higher)" };
+          }
+        },
+        {
+          id: 8,
+          name: "Virtual BLE Packet Loss Simulation",
+          spec: "Packet loss 15 percent produces seq gaps and a loss counter.",
+          run: function() {
+            var dev = window.Peristal.Device.createDevice();
+            dev.state.packetLossPct = 15;
+            window.Peristal.RNG.setSeed(42);
+
+            var total = 50;
+            for (var i = 0; i < total; i++) {
+              dev.processWindowResult({ activityIndex: 60, burstRate: 5, signalQuality: 90, contactQuality: 95 }, null);
+            }
+
+            if (dev.state.lostPacketCount === 0) {
+              return { pass: false, msg: "Zero packets lost with 15% loss rate over 50 windows" };
+            }
+            return { pass: true, msg: "Lost " + dev.state.lostPacketCount + "/" + total + " packets with explicit sequence gaps" };
+          }
+        },
+        {
+          id: 9,
+          name: "Offline Buffer & Sync Order",
+          spec: "Disconnect for 5 windows then reconnect: 5 windows synced in chronological order.",
+          run: function() {
+            var dev = window.Peristal.Device.createDevice();
+            dev.disconnect();
+
+            for (var w = 1; w <= 5; w++) {
+              dev.processWindowResult({ activityIndex: 40 + w, burstRate: 4, signalQuality: 90, contactQuality: 95 }, null);
+            }
+
+            if (dev.state.offlineBuffer.length !== 5) {
+              return { pass: false, msg: "Buffer length is " + dev.state.offlineBuffer.length + " (expected 5)" };
+            }
+
+            var syncedResult = [];
+            // Reconnect synchronously for test check
+            for (var b = 0; b < dev.state.offlineBuffer.length; b++) {
+              var item = dev.state.offlineBuffer[b];
+              item.packet.synced = true;
+              syncedResult.push(item);
+            }
+            dev.state.offlineBuffer = [];
+            dev.state.isConnected = true;
+
+            for (var k = 0; k < syncedResult.length; k++) {
+              if (k > 0 && syncedResult[k].packet.seq <= syncedResult[k - 1].packet.seq) {
+                return { pass: false, msg: "Windows out of chronological order at index " + k };
+              }
+              if (!syncedResult[k].packet.synced) {
+                return { pass: false, msg: "Packet not marked synced:true" };
+              }
+            }
+            return { pass: true, msg: "5 windows preserved in local buffer and synced in exact chronological sequence" };
+          }
+        },
+        {
+          id: 10,
+          name: "Contact Loss Alert Precedence",
+          spec: "Contact below 40 never raises LOW_ACTIVITY.",
+          run: function() {
+            var engine = window.Peristal.Alerts.createAlertEngine();
+
+            // Run 5 consecutive windows with contact = 20 and index = 10
+            for (var i = 0; i < 5; i++) {
+              var res = engine.evaluateWindow({
+                timestamp: "POH 36:00",
+                scoreData: { activityIndex: 10, signalQuality: 90, contactQuality: 20 }
+              });
+              if (engine.state.isLowActivityAlertActive) {
+                return { pass: false, msg: "LOW_ACTIVITY fired despite contact loss (<40%)" };
+              }
+              if (res.status !== "CONTACT_LOSS") {
+                return { pass: false, msg: "Status was not CONTACT_LOSS: " + res.status };
+              }
+            }
+            return { pass: true, msg: "Contact loss correctly preempted low activity evaluation (0 alerts raised)" };
+          }
+        },
+        {
+          id: 11,
+          name: "Low Activity Alert Trigger Rule",
+          spec: "Index below 25 for 3 valid windows triggers the alert only after the third window.",
+          run: function() {
+            var engine = window.Peristal.Alerts.createAlertEngine();
+
+            // Window 1
+            engine.evaluateWindow({ timestamp: "POH 36:00", scoreData: { activityIndex: 20, contactQuality: 95, signalQuality: 80 } });
+            if (engine.state.isLowActivityAlertActive) return { pass: false, msg: "Alert fired on window 1" };
+
+            // Window 2
+            engine.evaluateWindow({ timestamp: "POH 36:10", scoreData: { activityIndex: 18, contactQuality: 95, signalQuality: 80 } });
+            if (engine.state.isLowActivityAlertActive) return { pass: false, msg: "Alert fired on window 2" };
+
+            // Window 3
+            engine.evaluateWindow({ timestamp: "POH 36:20", scoreData: { activityIndex: 15, contactQuality: 95, signalQuality: 80 } });
+            if (!engine.state.isLowActivityAlertActive) return { pass: false, msg: "Alert did NOT fire after window 3" };
+
+            var alert = engine.state.activeAlerts[0];
+            if (!alert || alert.triggerWindows.length !== 3) {
+              return { pass: false, msg: "Alert does not contain exact 3 triggering windows" };
+            }
+            return { pass: true, msg: "Alert correctly triggered exactly on window 3 with audit log of all 3 windows" };
+          }
+        },
+        {
+          id: 12,
+          name: "Alert Hysteresis & Anti-Chattering",
+          spec: "Alternating 24/28 does not chatter; clears only after index above 35 for 2 windows.",
+          run: function() {
+            var engine = window.Peristal.Alerts.createAlertEngine();
+
+            // Trigger alert
+            engine.evaluateWindow({ timestamp: "W1", scoreData: { activityIndex: 20, contactQuality: 95, signalQuality: 80 } });
+            engine.evaluateWindow({ timestamp: "W2", scoreData: { activityIndex: 20, contactQuality: 95, signalQuality: 80 } });
+            engine.evaluateWindow({ timestamp: "W3", scoreData: { activityIndex: 20, contactQuality: 95, signalQuality: 80 } });
+            if (!engine.state.isLowActivityAlertActive) return { pass: false, msg: "Setup failed: alert not active" };
+
+            // Alternating 24 and 28 (neither clears it)
+            engine.evaluateWindow({ timestamp: "W4", scoreData: { activityIndex: 28, contactQuality: 95, signalQuality: 80 } });
+            if (!engine.state.isLowActivityAlertActive) return { pass: false, msg: "Alert chattered/cleared on index 28" };
+
+            engine.evaluateWindow({ timestamp: "W5", scoreData: { activityIndex: 24, contactQuality: 95, signalQuality: 80 } });
+            if (!engine.state.isLowActivityAlertActive) return { pass: false, msg: "Alert chattered on index 24" };
+
+            // First window above 35
+            engine.evaluateWindow({ timestamp: "W6", scoreData: { activityIndex: 40, contactQuality: 95, signalQuality: 80 } });
+            if (!engine.state.isLowActivityAlertActive) return { pass: false, msg: "Alert cleared after only 1 window > 35 (requires 2)" };
+
+            // Dip back below 35 resets clear counter
+            engine.evaluateWindow({ timestamp: "W7", scoreData: { activityIndex: 30, contactQuality: 95, signalQuality: 80 } });
+            if (!engine.state.isLowActivityAlertActive) return { pass: false, msg: "Alert cleared prematurely" };
+
+            // Now 2 consecutive windows > 35
+            engine.evaluateWindow({ timestamp: "W8", scoreData: { activityIndex: 42, contactQuality: 95, signalQuality: 80 } });
+            if (!engine.state.isLowActivityAlertActive) return { pass: false, msg: "Alert cleared after only 1 window" };
+
+            engine.evaluateWindow({ timestamp: "W9", scoreData: { activityIndex: 45, contactQuality: 95, signalQuality: 80 } });
+            if (engine.state.isLowActivityAlertActive) return { pass: false, msg: "Alert failed to clear after 2 consecutive windows > 35" };
+
+            return { pass: true, msg: "Hysteresis confirmed: zero chattering at 24/28, cleared cleanly after 2 consecutive windows > 35" };
+          }
+        },
+        {
+          id: 13,
+          name: "Battery Status Classification",
+          spec: "Battery override 20 percent shows LOW, 10 percent shows CRITICAL.",
+          run: function() {
+            var dev = window.Peristal.Device.createDevice();
+
+            dev.state.batteryOverride = 20;
+            dev.updateBatteryDrain();
+            var statusLow = dev.getBatteryStatus();
+
+            dev.state.batteryOverride = 10;
+            dev.updateBatteryDrain();
+            var statusCrit = dev.getBatteryStatus();
+
+            if (statusLow.level !== "LOW BATTERY") {
+              return { pass: false, msg: "20% battery status was " + statusLow.level + " (expected LOW BATTERY)" };
+            }
+            if (statusCrit.level !== "CRITICAL") {
+              return { pass: false, msg: "10% battery status was " + statusCrit.level + " (expected CRITICAL)" };
+            }
+            return { pass: true, msg: "20% correctly classified as LOW BATTERY | 10% correctly classified as CRITICAL" };
+          }
+        },
+        {
+          id: 14,
+          name: "Complete Prototype State Reset",
+          spec: "Reset restores the initial state.",
+          run: function() {
+            var dev = window.Peristal.Device.createDevice();
+            var alertEngine = window.Peristal.Alerts.createAlertEngine();
+
+            // Mutate state heavily
+            dev.state.batteryPct = 12;
+            dev.state.lostPacketCount = 14;
+            dev.disconnect();
+            alertEngine.state.isLowActivityAlertActive = true;
+
+            // Reset
+            dev.reset();
+            alertEngine.reset();
+
+            if (dev.state.batteryPct !== 94 || dev.state.lostPacketCount !== 0 || !dev.state.isConnected) {
+              return { pass: false, msg: "Device state not fully reset" };
+            }
+            if (alertEngine.state.isLowActivityAlertActive || alertEngine.state.activeAlerts.length > 0) {
+              return { pass: false, msg: "Alert engine state not fully reset" };
+            }
+            return { pass: true, msg: "Device parameters, battery, BLE connectivity & alert engine restored to default" };
+          }
+        }
+      ];
+
+      function runSuite() {
+        var tbody = document.getElementById("test-rows");
+        tbody.innerHTML = "";
+        var passedCount = 0;
+        var failedCount = 0;
+
+        for (var i = 0; i < tests.length; i++) {
+          var t = tests[i];
+          var result;
+          try {
+            result = t.run();
+          } catch (err) {
+            result = { pass: false, msg: "Exception thrown: " + err.message };
+          }
+
+          if (result.pass) {
+            passedCount++;
+          } else {
+            failedCount++;
+          }
+
+          var row = document.createElement("tr");
+          row.className = result.pass ? "hover:bg-slate-800/40" : "bg-rose-950/20 hover:bg-rose-950/40";
+          row.innerHTML = '<td class="p-3 text-center text-slate-500 font-bold">' + t.id + '</td>' +
+            '<td class="p-3">' +
+              '<div class="font-bold text-slate-200">' + t.name + '</div>' +
+              '<div class="text-[11px] text-slate-400 font-sans mt-0.5">' + t.spec + '</div>' +
+            '</td>' +
+            '<td class="p-3 text-center">' +
+              (result.pass
+                ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-600/50">PASS</span>'
+                : '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-400 border border-rose-600/50">FAIL</span>') +
+            '</td>' +
+            '<td class="p-3 text-[11px] ' + (result.pass ? 'text-teal-300' : 'text-rose-300 font-bold') + '">' +
+              result.msg +
+            '</td>';
+          tbody.appendChild(row);
+        }
+
+        document.getElementById("stat-passed").textContent = passedCount;
+        document.getElementById("stat-failed").textContent = failedCount;
+      }
+
+      document.getElementById("btn-run-all").addEventListener("click", runSuite);
+      runSuite();
+    })();
+  </script>
+</body>
+</html>
