@@ -171,9 +171,12 @@ window.Peristal = window.Peristal || {};
 
       var packet = createPacket(scoreData, rawSamples ? rawSamples.length : 0);
 
-      // Check contact loss condition
+      // Check contact loss condition & restore active listening when contact returns
       if (scoreData.contactQuality < 40) {
         state.currentState = STATES.CONTACT_LOSS;
+      } else if (state.currentState === STATES.CONTACT_LOSS) {
+        state.currentState = STATES.LISTENING;
+        state.remainingListenSec = state.speedMode === "demo" ? 6 : 2;
       }
 
       if (!state.isConnected) {

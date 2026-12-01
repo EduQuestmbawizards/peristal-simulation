@@ -1,6 +1,6 @@
 /**
  * Peristal Virtual Prototype - 3D Pod Visualizer & 2D Abdomen Placement
- * Renders 40mm x 9mm wearable abdominal acoustic pod using Three.js (or SVG fallback).
+ * Detailed 40mm x 9mm wearable abdominal acoustic pod using Three.js (or SVG fallback).
  * Supports Assembled, Exploded, Transparent Shell, Cross-Section, and On-Patient views.
  */
 
@@ -11,40 +11,52 @@ window.Peristal = window.Peristal || {};
     {
       id: "top_shell",
       name: "Top Shell (40 mm × 9 mm Envelope)",
-      desc: "Proposed medical-grade polycarbonate housing sealing internal electronics. Unconfirmed architecture: sealed disposable vs. rechargeable enclosure.",
+      material: "Medical-grade Polycarbonate (IPX5 conceptual)",
+      dimensions: "40.0 mm Ø × 2.4 mm dome",
+      signalRole: "Mechanical protection & splash-resistant enclosure",
+      desc: "Beveled housing sealing internal electronics. Unconfirmed architecture: sealed disposable vs. rechargeable enclosure.",
       color: 0x1e293b,
       radius: 20,
       height: 2.2,
       yAssembled: 3.4,
-      yExploded: 21,
+      yExploded: 22,
       yPatient: 4.4
     },
     {
       id: "led",
-      name: "Status LED Indicator",
-      desc: "Low-power optical indicator: green during active 2-min listening window, amber on low battery, dark during sleep.",
+      name: "Status LED & Light Pipe",
+      material: "Diffused optical PMMA + Low-current SMD LED",
+      dimensions: "3.2 mm Ø optical window",
+      signalRole: "Bedside visual state indicator (Listening / Low Bat / Sleep)",
+      desc: "Green during active 2-min listening window, amber on low battery (≤20%), dark during 8-min sleep.",
       color: 0x10b981,
       radius: 1.8,
       height: 0.7,
-      yAssembled: 4.4,
-      yExploded: 25,
-      yPatient: 5.4
+      yAssembled: 4.5,
+      yExploded: 26.5,
+      yPatient: 5.5
     },
     {
       id: "pcb",
-      name: "Electronics Board & Wireless BLE SoC",
-      desc: "Low-power MCU, analog front-end, 12-bit ADC (8 kHz), 24h flash buffer, and 2.4 GHz Bluetooth Low Energy radio + PCB antenna.",
+      name: "Electronics Board (MCU + ADC + BLE SoC)",
+      material: "4-Layer FR4 PCB + QFN BLE SoC + 2.4 GHz Chip/Trace Antenna",
+      dimensions: "35.0 mm Ø × 1.0 mm",
+      signalRole: "Analog front-end (+20 dB), 12-bit 8 kHz ADC, 200-1000 Hz DSP & BLE TX",
+      desc: "Houses the analog pre-amp, 12-bit ADC, 24-hour flash ring buffer, and Bluetooth Low Energy radio.",
       color: 0x0f766e,
       radius: 17.5,
       height: 1.0,
       yAssembled: 1.8,
-      yExploded: 14,
+      yExploded: 14.5,
       yPatient: 2.8
     },
     {
       id: "battery",
       name: "Power Cell (Architecture Unconfirmed)",
-      desc: "225 mAh reference cell. Option A: Disposable CR2032-class coin cell (~15d). Option B: Rechargeable LiPo with charging tray.",
+      material: "Lithium Coin Cell / LiPo + Gold-plated retaining clip",
+      dimensions: "20.0 mm Ø × 3.2 mm (225 mAh ref.)",
+      signalRole: "Powers 20% duty cycle (~0.05 mA sleep / 2.8 mA listen / 5.3 mA BLE TX)",
+      desc: "Option A: Disposable CR2032-class (~15 days). Option B: Rechargeable LiPo with ward charging tray.",
       color: 0x94a3b8,
       radius: 10,
       height: 2.6,
@@ -55,7 +67,10 @@ window.Peristal = window.Peristal || {};
     {
       id: "piezo",
       name: "Piezo Contact Acoustic Sensor",
-      desc: "Converts simulated abdominal-wall vibration into an electrical-equivalent waveform (200-1000 Hz proposed simulation band).",
+      material: "Brass diaphragm + PZT Piezoceramic disc + shielded leads",
+      dimensions: "27.0 mm Ø × 0.6 mm",
+      signalRole: "Transduces abdominal-wall vibrations into electrical waveform",
+      desc: "Passive piezoelectric transducer capturing simulated 200-1000 Hz peristaltic acoustic bursts without emitting energy.",
       color: 0xd97706,
       radius: 13.5,
       height: 0.8,
@@ -66,7 +81,10 @@ window.Peristal = window.Peristal || {};
     {
       id: "membrane",
       name: "Acoustic Coupling Membrane",
-      desc: "Thin impedance-matching elastomer membrane protecting the piezo disc while transmitting abdominal vibrations.",
+      material: "Medical-grade acoustic elastomer",
+      dimensions: "31.0 mm Ø × 0.4 mm",
+      signalRole: "Impedance matching & moisture barrier under piezo disc",
+      desc: "Thin flexible membrane protecting the piezo ceramic while efficiently transferring skin vibrations.",
       color: 0x64748b,
       radius: 15.5,
       height: 0.4,
@@ -77,7 +95,10 @@ window.Peristal = window.Peristal || {};
     {
       id: "adhesive",
       name: "Hydrogel Adhesive Ring",
-      desc: "Biocompatible skin-contact hydrogel ring maintaining acoustic coupling beside the surgical dressing.",
+      material: "Biocompatible skin-safe hydrogel + release peel-tab",
+      dimensions: "38.0 mm OD / 26.0 mm ID × 1.0 mm",
+      signalRole: "Maintains shear-stable skin contact (≥60% valid coupling)",
+      desc: "Hollow annular adhesive ring securing the pod beside the surgical dressing without blocking the center acoustic window.",
       color: 0x38bdf8,
       radius: 19,
       height: 1.0,
@@ -88,7 +109,10 @@ window.Peristal = window.Peristal || {};
     {
       id: "skirt",
       name: "Silicone Sealing Skirt",
-      desc: "Flexible outer silicone perimeter protecting the acoustic coupling boundary from hospital wash and movement.",
+      material: "Soft Shore-30A Medical Silicone",
+      dimensions: "42.0 mm OD × 1.4 mm flange",
+      signalRole: "Perimeter acoustic seal & patient comfort cushion",
+      desc: "Flexible outer skirt shielding the acoustic coupling boundary from bedsheet friction and hospital wash.",
       color: 0x334155,
       radius: 21,
       height: 1.4,
@@ -101,11 +125,17 @@ window.Peristal = window.Peristal || {};
   var scene, camera, renderer, controls, animId;
   var meshMap = {};
   var targetYMap = {};
-  var targetCamPos = { x: 38, y: 28, z: 48 };
-  var currentMode = "device"; // 'device', 'exploded', 'transparent', 'cross_section', 'patient'
+  var currentMode = "device";
   var patientMesh = null;
   var isThreeAvailable = false;
   var onLayerSelected = null;
+
+  function tagGroup(group, layer) {
+    group.userData = layer;
+    group.traverse(function(child) {
+      if (child.isMesh) child.userData = layer;
+    });
+  }
 
   function init3DPod(containerEl, onSelectCallback) {
     onLayerSelected = onSelectCallback;
@@ -167,7 +197,7 @@ window.Peristal = window.Peristal || {};
         mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
         mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(mouse, camera);
-        var intersects = raycaster.intersectObjects(scene.children);
+        var intersects = raycaster.intersectObjects(scene.children, true);
         for (var j = 0; j < intersects.length; j++) {
           var obj = intersects[j].object;
           if (obj.userData && obj.userData.id) {
@@ -203,23 +233,88 @@ window.Peristal = window.Peristal || {};
     }
     meshMap = {};
     var thetaLen = cutaway ? Math.PI * 1.35 : Math.PI * 2;
+
     for (var i = 0; i < LAYERS.length; i++) {
       var l = LAYERS[i];
-      var geom = new THREE.CylinderGeometry(l.radius, l.radius, l.height, 48, 1, false, 0, thetaLen);
-      var mat = new THREE.MeshStandardMaterial({
+      var grp = new THREE.Group();
+      var baseMat = new THREE.MeshStandardMaterial({
         color: l.color,
         roughness: 0.35,
-        metalness: l.id === "battery" ? 0.8 : (l.id === "piezo" ? 0.6 : 0.2),
+        metalness: l.id === "battery" ? 0.85 : (l.id === "piezo" ? 0.55 : 0.22),
         transparent: l.id === "adhesive" || currentMode === "transparent",
         opacity: l.id === "adhesive" ? 0.72 : 1.0,
         side: cutaway ? THREE.DoubleSide : THREE.FrontSide
       });
-      var mesh = new THREE.Mesh(geom, mat);
-      mesh.userData = l;
-      mesh.position.y = l.yAssembled;
+
+      if (l.id === "top_shell") {
+        var dome = new THREE.Mesh(new THREE.CylinderGeometry(18.5, 20, l.height, 48, 1, false, 0, thetaLen), baseMat);
+        grp.add(dome);
+        var accentRing = new THREE.Mesh(
+          new THREE.TorusGeometry(15.5, 0.35, 10, 48, thetaLen),
+          new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.3 })
+        );
+        accentRing.rotation.x = Math.PI / 2;
+        accentRing.position.y = l.height / 2 + 0.05;
+        grp.add(accentRing);
+      } else if (l.id === "led") {
+        var bezel = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.4, 2.6, 0.4, 24),
+          new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3 })
+        );
+        grp.add(bezel);
+        var ledDome = new THREE.Mesh(new THREE.SphereGeometry(1.5, 20, 14), baseMat);
+        ledDome.scale.y = 0.55;
+        ledDome.position.y = 0.2;
+        grp.add(ledDome);
+      } else if (l.id === "pcb") {
+        var board = new THREE.Mesh(new THREE.CylinderGeometry(l.radius, l.radius, l.height, 48, 1, false, 0, thetaLen), baseMat);
+        grp.add(board);
+        // BLE SoC IC
+        var bleIc = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.9, 6.5), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 }));
+        bleIc.position.set(-4, 0.9, -2);
+        grp.add(bleIc);
+        // 2.4 GHz Gold PCB Antenna trace
+        var ant = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.25, 2.2), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.2 }));
+        ant.position.set(-11, 0.6, -2);
+        grp.add(ant);
+        // 12-bit ADC + Flash ICs
+        var adcIc = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.7, 4.2), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        adcIc.position.set(5, 0.8, 4);
+        grp.add(adcIc);
+        var flashIc = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.7, 3.6), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        flashIc.position.set(5, 0.8, -4.5);
+        grp.add(flashIc);
+      } else if (l.id === "battery") {
+        var cell = new THREE.Mesh(new THREE.CylinderGeometry(l.radius, l.radius, l.height, 36, 1, false, 0, thetaLen), baseMat);
+        grp.add(cell);
+        var clip = new THREE.Mesh(new THREE.BoxGeometry(22, 0.5, 4.5), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.25 }));
+        clip.position.y = l.height / 2 + 0.2;
+        grp.add(clip);
+      } else if (l.id === "piezo") {
+        var brass = new THREE.Mesh(new THREE.CylinderGeometry(l.radius, l.radius, 0.45, 48, 1, false, 0, thetaLen), baseMat);
+        grp.add(brass);
+        var pzt = new THREE.Mesh(
+          new THREE.CylinderGeometry(9.2, 9.2, 0.5, 36, 1, false, 0, thetaLen),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+        );
+        pzt.position.y = 0.28;
+        grp.add(pzt);
+      } else if (l.id === "adhesive") {
+        // True hollow ring via Torus + flat rim
+        var ringMesh = new THREE.Mesh(new THREE.TorusGeometry(15.5, 3.2, 12, 48, thetaLen), baseMat);
+        ringMesh.rotation.x = Math.PI / 2;
+        ringMesh.scale.z = 0.25;
+        grp.add(ringMesh);
+      } else {
+        var cyl = new THREE.Mesh(new THREE.CylinderGeometry(l.radius, l.radius, l.height, 48, 1, false, 0, thetaLen), baseMat);
+        grp.add(cyl);
+      }
+
+      grp.position.y = l.yAssembled;
       targetYMap[l.id] = l.yAssembled;
-      scene.add(mesh);
-      meshMap[l.id] = mesh;
+      tagGroup(grp, l);
+      scene.add(grp);
+      meshMap[l.id] = grp;
     }
   }
 
@@ -235,8 +330,8 @@ window.Peristal = window.Peristal || {};
 
     for (var i = 0; i < LAYERS.length; i++) {
       var l = LAYERS[i];
-      var mesh = meshMap[l.id];
-      if (!mesh) continue;
+      var grp = meshMap[l.id];
+      if (!grp) continue;
 
       var tY = l.yAssembled;
       if (mode === "exploded") tY = l.yExploded;
@@ -244,9 +339,13 @@ window.Peristal = window.Peristal || {};
       targetYMap[l.id] = tY;
 
       if (l.id === "top_shell" || l.id === "skirt") {
-        mesh.material.transparent = (mode === "transparent");
-        mesh.material.opacity = (mode === "transparent") ? 0.26 : 1.0;
-        mesh.material.depthWrite = (mode !== "transparent");
+        grp.traverse(function(c) {
+          if (c.isMesh && c.material) {
+            c.material.transparent = (mode === "transparent");
+            c.material.opacity = (mode === "transparent") ? 0.24 : 1.0;
+            c.material.depthWrite = (mode !== "transparent");
+          }
+        });
       }
     }
 
@@ -264,9 +363,26 @@ window.Peristal = window.Peristal || {};
   function highlightLayer(layerId) {
     if (!isThreeAvailable) return;
     for (var i = 0; i < LAYERS.length; i++) {
-      var l = LAYERS[i], mesh = meshMap[l.id];
-      if (mesh) mesh.material.emissive.setHex(l.id === layerId ? 0x14b8a6 : 0x000000);
+      var l = LAYERS[i], grp = meshMap[l.id];
+      if (grp) {
+        grp.traverse(function(c) {
+          if (c.isMesh && c.material && c.material.emissive) {
+            c.material.emissive.setHex(l.id === layerId ? 0x0f766e : 0x000000);
+          }
+        });
+      }
     }
+  }
+
+  function selectLayerById(layerId) {
+    highlightLayer(layerId);
+    for (var i = 0; i < LAYERS.length; i++) {
+      if (LAYERS[i].id === layerId) {
+        if (onLayerSelected) onLayerSelected(LAYERS[i]);
+        return LAYERS[i];
+      }
+    }
+    return null;
   }
 
   function renderSvgFallback(containerEl) {
@@ -283,12 +399,7 @@ window.Peristal = window.Peristal || {};
     svg += '</svg></div>';
     containerEl.innerHTML = svg;
     containerEl.querySelectorAll(".layer-item").forEach(function(item) {
-      item.addEventListener("click", function() {
-        var lid = this.getAttribute("data-id");
-        for (var f = 0; f < LAYERS.length; f++) {
-          if (LAYERS[f].id === lid && onLayerSelected) { onLayerSelected(LAYERS[f]); break; }
-        }
-      });
+      item.addEventListener("click", function() { selectLayerById(this.getAttribute("data-id")); });
     });
   }
 
@@ -368,6 +479,7 @@ window.Peristal = window.Peristal || {};
     init3DPod: init3DPod,
     setViewMode: setViewMode,
     highlightLayer: highlightLayer,
+    selectLayerById: selectLayerById,
     initPlacementTool: initPlacementTool,
     dispose: dispose
   };

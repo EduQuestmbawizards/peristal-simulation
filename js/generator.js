@@ -81,7 +81,7 @@ window.Peristal = window.Peristal || {};
     for (var i = 0; i < burstStartTimesMs.length; i++) {
       var startMs = burstStartTimesMs[i];
       var durationMs = rng.randomRange(40, 300);
-      var amplitude = rng.randomRange(0.20, 0.90);
+      var amplitude = (burstRateBpm <= 0.6) ? rng.randomRange(0.06, 0.14) : rng.randomRange(0.20, 0.90);
       var durationSamples = Math.floor((durationMs / 1000.0) * SAMPLE_RATE);
       var startSample = Math.floor((startMs / 1000.0) * SAMPLE_RATE);
 

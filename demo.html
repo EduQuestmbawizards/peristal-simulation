@@ -32,7 +32,7 @@
       <button id="btn-demo-voice" class="px-2.5 py-1.5 rounded bg-slate-800 text-slate-300 border border-slate-700">🔇 Voice Off</button>
       <button id="btn-demo-sound" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-teal-300 border border-slate-700">🔊 Hear Filtered Audio</button>
       <button id="btn-demo-fullscreen" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700">⛶ Fullscreen</button>
-      <a href="simulator.html" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Open Full Simulator</a>
+      <a href="index.html" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Open Full Simulator</a>
     </div>
   </header>
 
@@ -105,10 +105,10 @@
   <script src="js/scoring.js"></script>
   <script src="js/device.js"></script>
   <script src="js/alerts.js"></script>
-  <script src="js/charts.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/pod3d.js"></script>
-  <script src="js/patient3d.js"></script>
+  <script src="js/charts.js?v=2"></script>
+  <script src="js/audio.js?v=2"></script>
+  <script src="js/pod3d.js?v=2"></script>
+  <script src="js/patient3d.js?v=5"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>
 
@@ -208,6 +208,28 @@
 
       var curIdx = 0, sceneElapsed = 0, isPlaying = true, showCaptions = true, voiceOn = false;
       var podInited = false, patInited = false;
+      var activeUtterance = null;
+
+      // Preload browser speech voices to avoid first-utterance delay
+      if (window.speechSynthesis && window.speechSynthesis.getVoices) {
+        window.speechSynthesis.getVoices();
+      }
+
+      function speakCurrentScene() {
+        if (!voiceOn || !window.speechSynthesis || !isPlaying) return;
+        var sc = SCENES[curIdx];
+        if (!sc) return;
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
+        activeUtterance = new SpeechSynthesisUtterance(sc.title + ". " + sc.body);
+        activeUtterance.rate = 1.02;
+        setTimeout(function() {
+          if (voiceOn && isPlaying && activeUtterance) {
+            window.speechSynthesis.speak(activeUtterance);
+          }
+        }, 30);
+      }
 
       function loadScene(idx) {
         curIdx = Math.max(0, Math.min(SCENES.length - 1, idx));
@@ -269,11 +291,10 @@
             '</div>';
         }
 
-        if (voiceOn && window.speechSynthesis) {
+        if (voiceOn && isPlaying) {
+          speakCurrentScene();
+        } else if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
           window.speechSynthesis.cancel();
-          var utt = new SpeechSynthesisUtterance(sc.title + ". " + sc.body);
-          utt.rate = 1.02;
-          window.speechSynthesis.speak(utt);
         }
 
         renderPills();
@@ -314,6 +335,14 @@
       document.getElementById("btn-demo-play").addEventListener("click", function() {
         isPlaying = !isPlaying;
         this.textContent = isPlaying ? "⏸ Pause" : "▶ Play";
+        if (window.speechSynthesis) {
+          if (!isPlaying) {
+            window.speechSynthesis.pause();
+          } else if (voiceOn) {
+            if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+            else if (!window.speechSynthesis.speaking) speakCurrentScene();
+          }
+        }
       });
       document.getElementById("btn-demo-prev").addEventListener("click", function() { loadScene(curIdx - 1); });
       document.getElementById("btn-demo-next").addEventListener("click", function() { loadScene(curIdx + 1); });
@@ -326,7 +355,16 @@
       document.getElementById("btn-demo-voice").addEventListener("click", function() {
         voiceOn = !voiceOn;
         this.textContent = voiceOn ? "🔊 Voice On" : "🔇 Voice Off";
-        if (!voiceOn && window.speechSynthesis) window.speechSynthesis.cancel();
+        if (window.speechSynthesis) {
+          if (voiceOn && isPlaying) {
+            speakCurrentScene();
+          } else {
+            window.speechSynthesis.cancel();
+          }
+        }
+      });
+      window.addEventListener("beforeunload", function() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
       });
       document.getElementById("btn-demo-sound").addEventListener("click", function() {
         window.Peristal.Audio.play(window.Peristal.App.getCurrentFilteredSamples(), "filtered");

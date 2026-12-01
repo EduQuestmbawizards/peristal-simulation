@@ -156,7 +156,7 @@ window.Peristal = window.Peristal || {};
     var ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr);
     ctx.fillStyle = "#090d16"; ctx.fillRect(0, 0, width, height);
 
-    var padL = 45, padR = 25, padT = 30, padB = 40;
+    var padL = 45, padR = showBurst ? 52 : 25, padT = 30, padB = 40;
     var gW = width - padL - padR, gH = height - padT - padB;
 
     ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1; ctx.fillStyle = "#64748b";
@@ -166,7 +166,12 @@ window.Peristal = window.Peristal || {};
     for (var y = 0; y < yTicks.length; y++) {
       var py = padT + gH * (1.0 - yTicks[y] / 100.0);
       ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + gW, py); ctx.stroke();
+      ctx.fillStyle = "#64748b"; ctx.textAlign = "right";
       ctx.fillText(yTicks[y].toString(), padL - 8, py + 3);
+      if (showBurst) {
+        ctx.fillStyle = "#38bdf8"; ctx.textAlign = "left";
+        ctx.fillText((yTicks[y] / 10).toFixed(1) + " bpm", padL + gW + 6, py + 3);
+      }
     }
 
     var threshY = padT + gH * (1.0 - 25.0 / 100.0);

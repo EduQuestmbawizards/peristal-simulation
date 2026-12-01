@@ -1,7 +1,6 @@
 # Peristal Virtual Prototype v1
 **Interactive Post-Operative Acoustic Bowel Sound Surveillance Simulation**  
-*Built for student innovation competition (Conrad Challenge) by Team Shreenidhi.*  
-*Code written with AI assistance (Google Antigravity / Gemini).*
+*Built for student innovation competition (Conrad Challenge) by Team Shreenidhi.*
 
 ---
 

@@ -113,10 +113,11 @@ window.Peristal = window.Peristal || {};
 
   function startDutyCycleLoop() {
     stopDutyCycleLoop();
-    var wallSec = (settings.speedMode === "demo") ? 20 : 3;
+    var listenWallSec = (settings.speedMode === "demo") ? 6 : 2;
+    var sleepWallSec = (settings.speedMode === "demo") ? 24 : 8;
     device.state.currentState = window.Peristal.Device.STATES.LISTENING;
-    device.state.remainingListenSec = wallSec;
-    device.state.remainingSleepSec = wallSec;
+    device.state.remainingListenSec = listenWallSec;
+    device.state.remainingSleepSec = sleepWallSec;
 
     dutyCycleSecondInterval = setInterval(function() {
       if (paused) return;
@@ -124,12 +125,12 @@ window.Peristal = window.Peristal || {};
         if (--device.state.remainingListenSec <= 0) {
           processSingleWindow(true);
           device.state.currentState = window.Peristal.Device.STATES.SLEEPING;
-          device.state.remainingSleepSec = wallSec;
+          device.state.remainingSleepSec = sleepWallSec;
         }
       } else if (device.state.currentState === window.Peristal.Device.STATES.SLEEPING) {
         if (--device.state.remainingSleepSec <= 0) {
           device.state.currentState = window.Peristal.Device.STATES.LISTENING;
-          device.state.remainingListenSec = wallSec;
+          device.state.remainingListenSec = listenWallSec;
         }
       }
       window.Peristal.UI.updateStatusStrip(device, currentScoreData);
