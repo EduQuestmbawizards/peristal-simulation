@@ -14,7 +14,7 @@ window.Peristal = window.Peristal || {};
       material: "Medical-grade Polycarbonate (IPX5 conceptual)",
       dimensions: "40.0 mm Ø × 2.4 mm dome",
       signalRole: "Mechanical protection & splash-resistant enclosure",
-      desc: "Beveled housing sealing internal electronics. Unconfirmed architecture: sealed disposable vs. rechargeable enclosure.",
+      desc: "Beveled sealed disposable housing protecting internal electronics for single-patient postoperative use.",
       color: 0x1e293b,
       radius: 20,
       height: 2.2,
@@ -52,11 +52,11 @@ window.Peristal = window.Peristal || {};
     },
     {
       id: "battery",
-      name: "Power Cell (Architecture Unconfirmed)",
-      material: "Lithium Coin Cell / LiPo + Gold-plated retaining clip",
+      name: "Disposable Coin Cell (CR2032-class)",
+      material: "3V Lithium Primary Coin Cell + Gold-plated retaining clip",
       dimensions: "20.0 mm Ø × 3.2 mm (225 mAh ref.)",
       signalRole: "Powers 20% duty cycle (~0.05 mA sleep / 2.8 mA listen / 5.3 mA BLE TX)",
-      desc: "Option A: Disposable CR2032-class (~15 days). Option B: Rechargeable LiPo with ward charging tray.",
+      desc: "Single-use disposable CR2032-class cell (~15 days at 20% duty cycle) — eliminates ward recharging and cross-contamination risk.",
       color: 0x94a3b8,
       radius: 10,
       height: 2.6,
@@ -122,7 +122,7 @@ window.Peristal = window.Peristal || {};
     }
   ];
 
-  var scene, camera, renderer, controls, animId;
+  var scene, camera, renderer, controls, animId, activeContainer = null;
   var meshMap = {};
   var targetYMap = {};
   var currentMode = "device";
@@ -148,6 +148,7 @@ window.Peristal = window.Peristal || {};
     }
 
     try {
+      activeContainer = containerEl;
       isThreeAvailable = true;
       var w = containerEl.clientWidth || 500;
       var h = containerEl.clientHeight || 350;
@@ -467,6 +468,18 @@ window.Peristal = window.Peristal || {};
     updatePlacementStatus();
   }
 
+  function resize() {
+    if (!activeContainer || !renderer || !camera) return;
+    var w = activeContainer.clientWidth;
+    var h = activeContainer.clientHeight;
+    if (w > 0 && h > 0) {
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+  }
+  window.addEventListener("resize", resize);
+
   function dispose() {
     if (animId) cancelAnimationFrame(animId);
     animId = null;
@@ -477,6 +490,7 @@ window.Peristal = window.Peristal || {};
   window.Peristal.Pod3D = {
     LAYERS: LAYERS,
     init3DPod: init3DPod,
+    resize: resize,
     setViewMode: setViewMode,
     highlightLayer: highlightLayer,
     selectLayerById: selectLayerById,

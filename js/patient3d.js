@@ -9,7 +9,7 @@
 window.Peristal = window.Peristal || {};
 
 (function() {
-  var scene, camera, renderer, controls, animId;
+  var scene, camera, renderer, controls, animId, activeContainer = null;
   var torsoMesh, ribGroup, heartPulseMesh, intestineGroup, smallIntestineSegments = [];
   var dressingMesh, podGroup, podLedMesh, contactRingMesh;
   var waveRings = [], bleParticles = [];
@@ -34,6 +34,7 @@ window.Peristal = window.Peristal || {};
     }
 
     try {
+      activeContainer = containerEl;
       var w = containerEl.clientWidth || 720;
       var h = containerEl.clientHeight || 420;
 
@@ -527,6 +528,18 @@ window.Peristal = window.Peristal || {};
       '</svg></div>';
   }
 
+  function resize() {
+    if (!activeContainer || !renderer || !camera) return;
+    var w = activeContainer.clientWidth;
+    var h = activeContainer.clientHeight;
+    if (w > 0 && h > 0) {
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+  }
+  window.addEventListener("resize", resize);
+
   function dispose() {
     if (animId) cancelAnimationFrame(animId);
     animId = null;
@@ -537,6 +550,7 @@ window.Peristal = window.Peristal || {};
 
   window.Peristal.Patient3D = {
     init: initPatient3D,
+    resize: resize,
     setViewMode: setViewMode,
     setCameraPreset: setCameraPreset,
     setPodPlacement: setPodPlacement,

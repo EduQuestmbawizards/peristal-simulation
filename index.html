@@ -58,7 +58,7 @@
 
     <!-- TABS -->
     <div
-      class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-lg border border-slate-800 text-xs font-semibold overflow-x-auto max-w-full">
+      class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-lg border border-slate-800 text-xs font-semibold overflow-x-auto w-full lg:w-auto max-w-full">
       <button
         class="nav-tab-btn px-2.5 py-1.5 rounded-md border border-teal-500 bg-teal-600/30 text-teal-300 whitespace-nowrap"
         data-tab="ward">Ward View</button>
@@ -338,7 +338,7 @@
           </div>
         </div>
         <div id="patient-3d-container"
-          class="w-full h-[420px] rounded-lg bg-[#070b14] border border-slate-800 overflow-hidden"></div>
+          class="w-full h-64 sm:h-80 lg:h-[420px] rounded-lg bg-[#070b14] border border-slate-800 overflow-hidden"></div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs font-mono bg-slate-950/90 p-2.5 rounded-lg border border-slate-800">
           <div><span class="text-slate-400">Live Index:</span> <span id="pat-live-idx" class="text-teal-300 font-bold">--</span></div>
           <div><span class="text-slate-400">Burst Rate:</span> <span id="pat-live-rate" class="text-white font-bold">--</span></div>
@@ -693,8 +693,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-bold text-white">Interactive 3D Pod Explorer (40 mm × 9 mm Proposed)</h2>
-              <p class="text-[11px] text-amber-300">Note: Disposable vs. rechargeable power architecture remains
-                unconfirmed.</p>
+              <p class="text-[11px] text-teal-400">Single-patient disposable pod concept (sealed 225 mAh CR2032-class primary cell).</p>
             </div>
             <div class="flex flex-wrap items-center gap-1 text-[11px]">
               <button class="btn-pod-view px-2 py-1 rounded bg-teal-900 text-teal-300 font-semibold"
@@ -793,13 +792,13 @@
 
     <!-- ==================== TAB 10: CLINICAL REPORT ==================== -->
     <section id="tab-report" class="tab-content hidden space-y-4">
-      <div class="bg-white text-slate-900 p-8 rounded-xl shadow-2xl max-w-4xl mx-auto space-y-6">
-        <div class="flex items-center justify-between border-b-2 border-slate-900 pb-4">
+      <div class="bg-white text-slate-900 p-4 sm:p-8 rounded-xl shadow-2xl max-w-4xl mx-auto space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-900 pb-4">
           <div>
-            <div class="text-2xl font-black tracking-tight text-slate-900">PERISTAL ACOUSTIC SURVEILLANCE REPORT</div>
+            <div class="text-lg sm:text-2xl font-black tracking-tight text-slate-900">PERISTAL ACOUSTIC SURVEILLANCE REPORT</div>
             <div class="text-xs text-slate-600 font-mono">Post-Operative Simulated Motility Recovery Summary</div>
           </div>
-          <div class="text-right">
+          <div class="text-left sm:text-right">
             <button onclick="window.print()"
               class="no-print px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded font-bold text-xs shadow">🖨️
               Print / Save PDF</button>
@@ -811,7 +810,7 @@
           concept demonstration. They are not medical measurements, diagnostic outputs, or clinically validated
           thresholds.
         </div>
-        <div class="grid grid-cols-4 gap-4 text-xs font-mono border-b border-slate-200 pb-4">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 text-xs font-mono border-b border-slate-200 pb-4">
           <div>
             <div class="text-slate-500">Patient ID</div>
             <div class="font-bold text-slate-900 text-sm">DEMO-004 (Synthetic)</div>
@@ -898,13 +897,19 @@
   <script src="js/alerts.js"></script>
   <script src="js/charts.js?v=2"></script>
   <script src="js/audio.js?v=2"></script>
-  <script src="js/pod3d.js?v=2"></script>
-  <script src="js/patient3d.js?v=5"></script>
+  <script src="js/pod3d.js?v=3"></script>
+  <script src="js/patient3d.js?v=6"></script>
   <script src="js/validation-lab.js"></script>
-  <script src="js/ui.js"></script>
+  <script src="js/ui.js?v=2"></script>
   <script src="js/app.js?v=2"></script>
 
   <script>
+    window.addEventListener("resize", function () {
+      if (window.Peristal && window.Peristal.App) {
+        window.Peristal.App.refreshWaveforms();
+        window.Peristal.App.refreshTrends();
+      }
+    });
     document.addEventListener("DOMContentLoaded", function () {
       window.Peristal.App.init();
 

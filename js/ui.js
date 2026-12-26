@@ -42,9 +42,16 @@ window.Peristal = window.Peristal || {};
       if (tabId === "monitor") window.Peristal.App.refreshWaveforms();
       if (tabId === "trends") window.Peristal.App.refreshTrends();
     }
-    if (tabId === "patient" && window.Peristal.Patient3D && !window.Peristal.Patient3D.isInitialized()) {
-      var pEl = document.getElementById("patient-3d-container");
-      if (pEl) window.Peristal.Patient3D.init(pEl);
+    if (tabId === "patient" && window.Peristal.Patient3D) {
+      if (!window.Peristal.Patient3D.isInitialized()) {
+        var pEl = document.getElementById("patient-3d-container");
+        if (pEl) window.Peristal.Patient3D.init(pEl);
+      } else if (window.Peristal.Patient3D.resize) {
+        window.Peristal.Patient3D.resize();
+      }
+    }
+    if (tabId === "pod" && window.Peristal.Pod3D && window.Peristal.Pod3D.resize) {
+      window.Peristal.Pod3D.resize();
     }
     if (tabId === "validation" && window.Peristal.onValidationTabOpen) {
       window.Peristal.onValidationTabOpen();
