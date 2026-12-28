@@ -365,9 +365,32 @@
       });
       window.addEventListener("beforeunload", function() {
         if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (window.Peristal && window.Peristal.Audio) window.Peristal.Audio.stop();
       });
+      function syncSoundBtn(playing) {
+        var btn = document.getElementById("btn-demo-sound");
+        if (!btn) return;
+        if (playing) {
+          btn.textContent = "⏹ Stop Filtered Audio";
+          btn.classList.add("bg-teal-600", "text-slate-950", "border-teal-400");
+          btn.classList.remove("bg-slate-800", "text-sky-300", "border-slate-700");
+        } else {
+          btn.textContent = "🔊 Hear Filtered Audio";
+          btn.classList.remove("bg-teal-600", "text-slate-950", "border-teal-400");
+          btn.classList.add("bg-slate-800", "text-sky-300", "border-slate-700");
+        }
+      }
+      if (window.Peristal && window.Peristal.Audio && window.Peristal.Audio.setOnPlayStateChange) {
+        window.Peristal.Audio.setOnPlayStateChange(function(playing) { syncSoundBtn(playing); });
+      }
       document.getElementById("btn-demo-sound").addEventListener("click", function() {
-        window.Peristal.Audio.play(window.Peristal.App.getCurrentFilteredSamples(), "filtered");
+        if (window.Peristal.Audio.isPlaying()) {
+          window.Peristal.Audio.stop();
+          syncSoundBtn(false);
+        } else {
+          window.Peristal.Audio.play(window.Peristal.App.getCurrentFilteredSamples(), "filtered");
+          syncSoundBtn(true);
+        }
       });
       document.getElementById("btn-demo-fullscreen").addEventListener("click", function() {
         if (!document.fullscreenElement) document.documentElement.requestFullscreen();
